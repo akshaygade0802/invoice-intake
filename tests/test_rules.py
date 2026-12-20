@@ -1,6 +1,5 @@
 from decimal import Decimal
-from rules import Line, Supplier, check_reverse_charge, check_totals
-
+from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide
 
 def supplier(bau, frei):
     return Supplier(name="x", bauleistung=bau, freistellung=frei)
@@ -60,3 +59,30 @@ def test_gross_does_not_match_net_plus_vat():
 def test_one_cent_rounding_is_tolerated():
     lines = [line("3", "33.33")]
     assert check_totals(lines, Decimal("100.00"), Decimal("19.00"), Decimal("119.00")) == []
+
+
+def finding(code, hard=True):
+    return Finding(code=code, message="x", hard=hard)
+
+
+def test_nothing_wrong_is_gepruft():
+    assert decide([]) == "GEPRUEFT"
+
+
+def test_only_a_soft_finding_is_a_hint():
+    assert decide([finding("skonto_deadline", hard=False)]) == "GEPRUEFT_MIT_HINWEIS"
+
+
+def test_a_hard_finding_is_an_error():
+    assert decide([finding("totals_mismatch")]) == "FEHLER"
+
+
+def test_a_hard_finding_outranks_a_soft_one():
+    findings = [finding("skonto_deadline", hard=False), finding("totals_mismatch")]
+    assert decide(findings) == "FEHLER"
+
+
+def test_unreadable_outranks_everything():
+    # if we could not read it, we cannot claim the numbers are wrong either
+    findings = [finding("document_unreadable"), finding("totals_mismatch")]
+    assert decide(findings) == "PRUEFUNG_NOETIG"

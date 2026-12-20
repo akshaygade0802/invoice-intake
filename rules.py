@@ -102,3 +102,21 @@ def check_reverse_charge(supplier, vat_charged, reverse_charge_note) -> list[Fin
         )
 
     return findings
+
+
+def decide(findings) -> str:
+    """Turn a list of findings into one status.
+
+    An unreadable document outranks everything: if we could not read it, we
+    have no business saying whether it is correct.
+    """
+    if any(f.code == "document_unreadable" for f in findings):
+        return "PRUEFUNG_NOETIG"
+
+    if any(f.hard for f in findings):
+        return "FEHLER"
+
+    if findings:
+        return "GEPRUEFT_MIT_HINWEIS"
+
+    return "GEPRUEFT"
