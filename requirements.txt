@@ -1,0 +1,8 @@
+iniconfig==2.3.1
+lxml==6.2.1
+packaging==26.4
+pikepdf==10.18.5
+pillow==13.0.0
+pluggy==1.7.0
+Pygments==2.21.0
+pytest==9.2.0
