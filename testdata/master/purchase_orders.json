@@ -1,0 +1,133 @@
+{
+  "PO-2026-0088": {
+    "supplier": "Schulz Gerüstbau GmbH",
+    "lines": [
+      [
+        "Gerüst Stellung",
+        50,
+        "m²",
+        "42.00"
+      ],
+      [
+        "Gerüst Vorhaltung",
+        4,
+        "Wo",
+        "500.00"
+      ],
+      [
+        "Abbau",
+        1,
+        "psch",
+        "3900.00"
+      ]
+    ]
+  },
+  "PO-2026-0091": {
+    "supplier": "BauStoff Nord GmbH",
+    "lines": [
+      [
+        "Zement CEM II 42,5",
+        240,
+        "Sack",
+        "18.50"
+      ],
+      [
+        "Kantholz 10x10",
+        600,
+        "m",
+        "14.20"
+      ],
+      [
+        "Dämmplatten WLG 035",
+        400,
+        "m²",
+        "26.60"
+      ]
+    ]
+  },
+  "PO-2026-0095": {
+    "supplier": "Elektro Vogt GmbH",
+    "lines": [
+      [
+        "Kabel NYM-J 5x2,5",
+        800,
+        "m",
+        "3.45"
+      ],
+      [
+        "Verteilerschrank",
+        2,
+        "Stk",
+        "1240.00"
+      ],
+      [
+        "Kleinmaterial",
+        1,
+        "psch",
+        "360.00"
+      ]
+    ]
+  },
+  "PO-2026-0097": {
+    "supplier": "Kran Weber GmbH",
+    "lines": [
+      [
+        "Autokran 60t",
+        3,
+        "Tag",
+        "1450.00"
+      ],
+      [
+        "An- und Abfahrt",
+        1,
+        "psch",
+        "890.00"
+      ],
+      [
+        "Bedienung",
+        24,
+        "Std",
+        "72.00"
+      ]
+    ]
+  },
+  "PO-2026-0099": {
+    "supplier": "Trockenbau Keller GmbH",
+    "lines": [
+      [
+        "Trockenbauwände GK 12,5",
+        320,
+        "m²",
+        "48.50"
+      ]
+    ]
+  },
+  "PO-2026-0101": {
+    "supplier": "Malerbetrieb Ritter",
+    "lines": [
+      [
+        "Dispersionsfarbe weiß 15l",
+        180,
+        "Eimer",
+        "34.50"
+      ]
+    ]
+  },
+  "PO-2026-0103": {
+    "supplier": "Gerüstbau Pfeiffer GmbH",
+    "lines": [
+      [
+        "Fassadengerüst",
+        420,
+        "m²",
+        "11.50"
+      ],
+      [
+        "Vorhaltung",
+        6,
+        "Wo",
+        "280.00"
+      ]
+    ]
+  }
+}

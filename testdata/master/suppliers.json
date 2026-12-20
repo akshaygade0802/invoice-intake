@@ -1,0 +1,90 @@
+{
+  "Schulz Gerüstbau GmbH": {
+    "address": "Industriestraße 14, 65205 Wiesbaden",
+    "tax_id": "DE812334901",
+    "iban": "DE02 3005 0000 0001 2345 67",
+    "bauleistung": true,
+    "freistellung": false,
+    "po_required": true
+  },
+  "BauStoff Nord GmbH": {
+    "address": "Hafenweg 3, 20457 Hamburg",
+    "tax_id": "DE114772301",
+    "iban": "DE44 2005 0550 0012 3456 78",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": true
+  },
+  "Hartmann Transport e.K.": {
+    "address": "Am Westhafen 9, 60327 Frankfurt am Main",
+    "tax_id": "DE255091334",
+    "iban": "DE19 5005 0201 0000 9876 54",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": false
+  },
+  "Hotel Adler Mainz": {
+    "address": "Rheinstraße 8, 55116 Mainz",
+    "tax_id": "DE233901447",
+    "iban": "DE71 5505 0120 0000 4455 66",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": false
+  },
+  "Aral Tankkarte": {
+    "address": "Wittener Straße 45, 44789 Bochum",
+    "tax_id": "DE119403118",
+    "iban": "DE33 4305 0001 0000 7788 99",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": false
+  },
+  "Elektro Vogt GmbH": {
+    "address": "Ludwigstraße 61, 63067 Offenbach",
+    "tax_id": "DE307441920",
+    "iban": "DE88 5065 0023 0000 3344 55",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": true
+  },
+  "Kran Weber GmbH": {
+    "address": "Hanauer Landstraße 180, 60314 Frankfurt am Main",
+    "tax_id": "DE144820667",
+    "iban": "DE27 5005 0000 0000 1122 33",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": true
+  },
+  "Trockenbau Keller GmbH": {
+    "address": "Odenwaldring 5, 64295 Darmstadt",
+    "tax_id": "DE399102884",
+    "iban": "DE60 5085 0150 0000 6677 88",
+    "bauleistung": true,
+    "freistellung": true,
+    "po_required": true
+  },
+  "Malerbetrieb Ritter": {
+    "address": "Kaiserstraße 77, 55116 Mainz",
+    "tax_id": "DE276330145",
+    "iban": "DE13 5505 0120 0000 9900 11",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": true
+  },
+  "Container Sauer GmbH": {
+    "address": "Gewerbepark 3, 65451 Kelsterbach",
+    "tax_id": "DE188472055",
+    "iban": "DE91 5005 0000 0000 2233 44",
+    "bauleistung": false,
+    "freistellung": true,
+    "po_required": false
+  },
+  "Gerüstbau Pfeiffer GmbH": {
+    "address": "Mainzer Landstraße 301, 60326 Frankfurt am Main",
+    "tax_id": "DE421087336",
+    "iban": "DE05 5005 0000 0000 5566 77",
+    "bauleistung": true,
+    "freistellung": true,
+    "po_required": true
+  }
+}

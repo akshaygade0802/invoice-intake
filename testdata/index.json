@@ -1,0 +1,110 @@
+[
+  {
+    "id": "INV-001",
+    "file": "INV-001_schulz_geruestbau.pdf",
+    "format": "pdf",
+    "supplier": "Schulz Gerüstbau GmbH",
+    "number": "R-4471",
+    "gross": "9520.00",
+    "fault": "Umsatzsteuer ausgewiesen, obwohl §13b greift. Keine Freistellungsbescheinigung."
+  },
+  {
+    "id": "INV-002",
+    "file": "INV-002_baustoff_nord_zugferd.pdf",
+    "format": "zugferd",
+    "supplier": "BauStoff Nord GmbH",
+    "number": "2026-11883",
+    "gross": "28084.00",
+    "fault": null
+  },
+  {
+    "id": "INV-003",
+    "file": "IMG_8841.jpg",
+    "format": "photo",
+    "supplier": "Hartmann Transport e.K.",
+    "number": "2026-441",
+    "gross": "2034.90",
+    "fault": "Foto zu dunkel und schräf aufgenommen. Nicht lesbar."
+  },
+  {
+    "id": "INV-004",
+    "file": "INV-004_hotel_adler.pdf",
+    "format": "pdf",
+    "supplier": "Hotel Adler Mainz",
+    "number": "HA-20261204",
+    "gross": "499.92",
+    "fault": null
+  },
+  {
+    "id": "INV-005",
+    "file": "INV-005_aral_tankkarte.pdf",
+    "format": "pdf",
+    "supplier": "Aral Tankkarte",
+    "number": "TK-558120",
+    "gross": "1840.14",
+    "fault": null
+  },
+  {
+    "id": "INV-006",
+    "file": "INV-006_elektro_vogt_xrechnung.xml",
+    "format": "xrechnung",
+    "supplier": "Elektro Vogt GmbH",
+    "number": "EV-2026-0774",
+    "gross": "6664.00",
+    "fault": null
+  },
+  {
+    "id": "INV-007",
+    "file": "INV-007_baustoff_nord_duplikat.pdf",
+    "format": "pdf",
+    "supplier": "BauStoff Nord GmbH",
+    "number": "2026-11883",
+    "gross": "28084.00",
+    "fault": "Dieselbe Rechnungsnummer und Summe wie INV-002. Doppelt eingereicht."
+  },
+  {
+    "id": "INV-008",
+    "file": "INV-008_kran_weber.pdf",
+    "format": "pdf",
+    "supplier": "Kran Weber GmbH",
+    "number": "KW-2026-312",
+    "gross": "8309.92",
+    "fault": "Nettobetrag stimmt nicht mit den Positionen überein (6.986 statt 6.968)."
+  },
+  {
+    "id": "INV-009",
+    "file": "INV-009_trockenbau_keller.pdf",
+    "format": "pdf",
+    "supplier": "Trockenbau Keller GmbH",
+    "number": "TK-2026-0455",
+    "gross": "18430.00",
+    "fault": "380 m² berechnet, 320 m² bestellt und geliefert."
+  },
+  {
+    "id": "INV-010",
+    "file": "INV-010_maler_ritter.pdf",
+    "format": "pdf",
+    "supplier": "Malerbetrieb Ritter",
+    "number": "MR-2026-188",
+    "gross": "6644.70",
+    "fault": "7% statt 19% Umsatzsteuer auf eine Warenlieferung."
+  },
+  {
+    "id": "INV-011",
+    "file": "INV-011_container_sauer_scan.pdf",
+    "format": "scan",
+    "supplier": "Container Sauer GmbH",
+    "number": "CS-2026-9041",
+    "gross": "987.70",
+    "fault": null
+  },
+  {
+    "id": "INV-012",
+    "file": "INV-012_geruestbau_pfeiffer.pdf",
+    "format": "pdf",
+    "supplier": "Gerüstbau Pfeiffer GmbH",
+    "number": "GP-2026-0620",
+    "gross": "6510.00",
+    "fault": null
+  }
+]

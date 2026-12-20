@@ -1,0 +1,200 @@
+[
+  {
+    "id": "INV-001",
+    "status": "FEHLER",
+    "findings": [
+      "reverse_charge_missing",
+      "withholding_tax_due"
+    ],
+    "fields": {
+      "supplier": "Schulz Gerüstbau GmbH",
+      "invoice_number": "R-4471",
+      "invoice_date": "2026-12-04",
+      "purchase_order": "PO-2026-0088",
+      "net": "8000.00",
+      "vat": "1520.00",
+      "gross": "9520.00",
+      "line_count": 3
+    },
+    "note": "Umsatzsteuer ausgewiesen, obwohl §13b greift. Keine Freistellungsbescheinigung."
+  },
+  {
+    "id": "INV-002",
+    "status": "GEPRUEFT_MIT_HINWEIS",
+    "findings": [
+      "skonto_deadline"
+    ],
+    "fields": {
+      "supplier": "BauStoff Nord GmbH",
+      "invoice_number": "2026-11883",
+      "invoice_date": "2026-12-05",
+      "purchase_order": "PO-2026-0091",
+      "net": "23600.00",
+      "vat": "4484.00",
+      "gross": "28084.00",
+      "line_count": 3
+    },
+    "note": null
+  },
+  {
+    "id": "INV-003",
+    "status": "PRUEFUNG_NOETIG",
+    "findings": [
+      "document_unreadable"
+    ],
+    "fields": {},
+    "note": "Foto zu dunkel und schräf aufgenommen. Nicht lesbar."
+  },
+  {
+    "id": "INV-004",
+    "status": "GEPRUEFT",
+    "findings": [],
+    "fields": {
+      "supplier": "Hotel Adler Mainz",
+      "invoice_number": "HA-20261204",
+      "invoice_date": "2026-12-04",
+      "purchase_order": null,
+      "net": "456.00",
+      "vat": "43.92",
+      "gross": "499.92",
+      "line_count": 3
+    },
+    "note": null
+  },
+  {
+    "id": "INV-005",
+    "status": "GEPRUEFT",
+    "findings": [],
+    "fields": {
+      "supplier": "Aral Tankkarte",
+      "invoice_number": "TK-558120",
+      "invoice_date": "2026-12-01",
+      "purchase_order": null,
+      "net": "1546.34",
+      "vat": "293.80",
+      "gross": "1840.14",
+      "line_count": 1
+    },
+    "note": null
+  },
+  {
+    "id": "INV-006",
+    "status": "GEPRUEFT",
+    "findings": [],
+    "fields": {
+      "supplier": "Elektro Vogt GmbH",
+      "invoice_number": "EV-2026-0774",
+      "invoice_date": "2026-12-07",
+      "purchase_order": "PO-2026-0095",
+      "net": "5600.00",
+      "vat": "1064.00",
+      "gross": "6664.00",
+      "line_count": 3
+    },
+    "note": null
+  },
+  {
+    "id": "INV-007",
+    "status": "FEHLER",
+    "findings": [
+      "duplicate_invoice"
+    ],
+    "fields": {
+      "supplier": "BauStoff Nord GmbH",
+      "invoice_number": "2026-11883",
+      "invoice_date": "2026-12-05",
+      "purchase_order": "PO-2026-0091",
+      "net": "23600.00",
+      "vat": "4484.00",
+      "gross": "28084.00",
+      "line_count": 3
+    },
+    "note": "Dieselbe Rechnungsnummer und Summe wie INV-002. Doppelt eingereicht."
+  },
+  {
+    "id": "INV-008",
+    "status": "FEHLER",
+    "findings": [
+      "totals_mismatch"
+    ],
+    "fields": {
+      "supplier": "Kran Weber GmbH",
+      "invoice_number": "KW-2026-312",
+      "invoice_date": "2026-12-08",
+      "purchase_order": "PO-2026-0097",
+      "net": "6986.00",
+      "vat": "1323.92",
+      "gross": "8309.92",
+      "line_count": 3
+    },
+    "note": "Nettobetrag stimmt nicht mit den Positionen überein (6.986 statt 6.968)."
+  },
+  {
+    "id": "INV-009",
+    "status": "FEHLER",
+    "findings": [
+      "quantity_over_order"
+    ],
+    "fields": {
+      "supplier": "Trockenbau Keller GmbH",
+      "invoice_number": "TK-2026-0455",
+      "invoice_date": "2026-12-09",
+      "purchase_order": "PO-2026-0099",
+      "net": "18430.00",
+      "vat": "0.00",
+      "gross": "18430.00",
+      "line_count": 1
+    },
+    "note": "380 m² berechnet, 320 m² bestellt und geliefert."
+  },
+  {
+    "id": "INV-010",
+    "status": "FEHLER",
+    "findings": [
+      "vat_rate_wrong"
+    ],
+    "fields": {
+      "supplier": "Malerbetrieb Ritter",
+      "invoice_number": "MR-2026-188",
+      "invoice_date": "2026-12-09",
+      "purchase_order": "PO-2026-0101",
+      "net": "6210.00",
+      "vat": "434.70",
+      "gross": "6644.70",
+      "line_count": 1
+    },
+    "note": "7% statt 19% Umsatzsteuer auf eine Warenlieferung."
+  },
+  {
+    "id": "INV-011",
+    "status": "GEPRUEFT",
+    "findings": [],
+    "fields": {
+      "supplier": "Container Sauer GmbH",
+      "invoice_number": "CS-2026-9041",
+      "invoice_date": "2026-12-02",
+      "purchase_order": null,
+      "net": "830.00",
+      "vat": "157.70",
+      "gross": "987.70",
+      "line_count": 3
+    },
+    "note": null
+  },
+  {
+    "id": "INV-012",
+    "status": "GEPRUEFT",
+    "findings": [],
+    "fields": {
+      "supplier": "Gerüstbau Pfeiffer GmbH",
+      "invoice_number": "GP-2026-0620",
+      "invoice_date": "2026-12-10",
+      "purchase_order": "PO-2026-0103",
+      "net": "6510.00",
+      "vat": "0.00",
+      "gross": "6510.00",
+      "line_count": 2
+    },
+    "note": null
+  }
+]

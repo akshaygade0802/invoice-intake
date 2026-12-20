@@ -1,0 +1,66 @@
+{
+  "LS-7712": {
+    "po": "PO-2026-0091",
+    "date": "2026-12-03",
+    "lines": [
+      [
+        "Zement CEM II 42,5",
+        240,
+        "Sack"
+      ],
+      [
+        "Kantholz 10x10",
+        600,
+        "m"
+      ],
+      [
+        "Dämmplatten WLG 035",
+        400,
+        "m²"
+      ]
+    ]
+  },
+  "LS-7718": {
+    "po": "PO-2026-0095",
+    "date": "2026-12-05",
+    "lines": [
+      [
+        "Kabel NYM-J 5x2,5",
+        800,
+        "m"
+      ],
+      [
+        "Verteilerschrank",
+        2,
+        "Stk"
+      ],
+      [
+        "Kleinmaterial",
+        1,
+        "psch"
+      ]
+    ]
+  },
+  "LS-7723": {
+    "po": "PO-2026-0099",
+    "date": "2026-12-08",
+    "lines": [
+      [
+        "Trockenbauwände GK 12,5",
+        320,
+        "m²"
+      ]
+    ]
+  },
+  "LS-7726": {
+    "po": "PO-2026-0101",
+    "date": "2026-12-09",
+    "lines": [
+      [
+        "Dispersionsfarbe weiß 15l",
+        180,
+        "Eimer"
+      ]
+    ]
+  }
+}
