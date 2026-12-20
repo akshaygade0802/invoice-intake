@@ -32,6 +32,14 @@ class Line:
         return (self.quantity * self.unit_price).quantize(Decimal("0.01"))
 
 
+@dataclass(frozen=True)
+class Supplier:
+    name: str
+    bauleistung: bool      # does construction work -> §13b applies
+    freistellung: bool     # exemption certificate on file -> no §48 withholding
+    po_required: bool = True
+
+
 def check_totals(lines, stated_net, stated_vat, stated_gross) -> list[Finding]:
     findings: list[Finding] = []
 
@@ -56,6 +64,39 @@ def check_totals(lines, stated_net, stated_vat, stated_gross) -> list[Finding]:
                     f"Net {stated_net} plus VAT {stated_vat} is "
                     f"{stated_net + stated_vat}, but the invoice states a "
                     f"gross of {stated_gross}."
+                ),
+            )
+        )
+
+    return findings
+
+
+def check_reverse_charge(supplier, vat_charged, reverse_charge_note) -> list[Finding]:
+    findings: list[Finding] = []
+
+    # §13b and §48 apply only to construction work. For every other supplier
+    # there is nothing to check here.
+    if not supplier.bauleistung:
+        return findings
+
+    if vat_charged or not reverse_charge_note:
+        findings.append(
+            Finding(
+                code="reverse_charge_missing",
+                message=(
+                    "Bauleistung under §13b UStG: the supplier must not charge "
+                    "VAT and must state that the recipient owes it."
+                ),
+            )
+        )
+
+    if not supplier.freistellung:
+        findings.append(
+            Finding(
+                code="withholding_tax_due",
+                message=(
+                    f"No Freistellungsbescheinigung on file for {supplier.name}. "
+                    "15% must be withheld under §48 EStG."
                 ),
             )
         )
