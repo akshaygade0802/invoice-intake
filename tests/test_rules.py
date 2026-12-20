@@ -272,3 +272,20 @@ def test_over_order_is_reported_once_not_twice():
     lines = [Line("Trockenbau", Decimal("380"), "m²", Decimal("48.50"), Decimal("0"))]
     findings = check_quantity(lines, {"Trockenbau": Decimal("320")}, {"Trockenbau": Decimal("320")})
     assert len(findings) == 1
+
+
+def test_a_part_delivery_is_fine():
+    lines = [Line("Farbe", Decimal("300"), "Eimer", Decimal("34.50"), Decimal("19"))]
+    assert check_quantity(lines, {"Farbe": Decimal("320")}, {"Farbe": Decimal("300")}) == []
+
+
+def test_instalments_cannot_add_up_past_the_order():
+    # 300 and 20 already billed; this third invoice for 20 takes the order to 340
+    lines = [Line("Farbe", Decimal("20"), "Eimer", Decimal("34.50"), Decimal("19"))]
+    findings = check_quantity(
+        lines,
+        {"Farbe": Decimal("320")},
+        {"Farbe": Decimal("340")},
+        already_invoiced={"Farbe": Decimal("320")},
+    )
+    assert [f.code for f in findings] == ["quantity_over_order"]

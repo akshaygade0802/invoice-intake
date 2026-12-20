@@ -139,35 +139,42 @@ def decide(findings) -> str:
     return "GEPRUEFT"
 
 
-def check_quantity(lines, ordered, delivered=None) -> list[Finding]:
-    """Three-way match: invoice against order and against delivery note.
+def check_quantity(lines, ordered, delivered=None, already_invoiced=None) -> list[Finding]:
+    """Three-way match, across every invoice against the same order.
 
-    Billing less than ordered is fine — part deliveries are normal.
-    Billing more than was ordered, or more than actually arrived, is not.
+    `already_invoiced` maps a description to the quantity billed on earlier
+    invoices for this purchase order. Without it, a supplier can bill 320 in
+    three instalments of 300, 20 and 20 and every one passes on its own.
     """
     findings: list[Finding] = []
     delivered = delivered or {}
+    already_invoiced = already_invoiced or {}
 
     for item in lines:
-        if item.description in ordered and item.quantity > ordered[item.description]:
+        name = item.description
+        before = already_invoiced.get(name, Decimal("0"))
+        total = before + item.quantity
+
+        if name in ordered and total > ordered[name]:
             findings.append(
                 Finding(
                     code="quantity_over_order",
                     message=(
-                        f"{item.description}: {item.quantity} {item.unit} billed, "
-                        f"{ordered[item.description]} {item.unit} ordered."
+                        f"{name}: {item.quantity} {item.unit} billed now, "
+                        f"{before} {item.unit} already billed against this order, "
+                        f"{ordered[name]} {item.unit} ordered."
                     ),
                 )
             )
-            continue  # one finding per line is enough for the reviewer
+            continue
 
-        if item.description in delivered and item.quantity > delivered[item.description]:
+        if name in delivered and total > delivered[name]:
             findings.append(
                 Finding(
                     code="quantity_over_order",
                     message=(
-                        f"{item.description}: {item.quantity} {item.unit} billed, "
-                        f"only {delivered[item.description]} {item.unit} delivered."
+                        f"{name}: {total} {item.unit} billed in total, "
+                        f"only {delivered[name]} {item.unit} delivered."
                     ),
                 )
             )
@@ -265,7 +272,7 @@ def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> lis
     ]
 
 
-def check_invoice(invoice, supplier, ordered, seen, today, delivered=None):
+def check_invoice(invoice, supplier, ordered, seen, today, delivered=None, already_invoiced=None):
     """Run every check and return (status, findings)."""
     findings: list[Finding] = []
 
@@ -284,7 +291,7 @@ def check_invoice(invoice, supplier, ordered, seen, today, delivered=None):
         vat_charged=invoice.stated_vat > 0,
         reverse_charge_note=invoice.reverse_charge_note,
     )
-    findings += check_quantity(invoice.lines, ordered, delivered)
+    findings += check_quantity(invoice.lines, ordered, delivered, already_invoiced)
     findings += check_purchase_order(supplier, invoice.purchase_order)
     findings += check_duplicate(
         invoice.supplier_name, invoice.invoice_number, invoice.stated_gross, seen
