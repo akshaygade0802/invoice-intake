@@ -120,3 +120,47 @@ def decide(findings) -> str:
         return "GEPRUEFT_MIT_HINWEIS"
 
     return "GEPRUEFT"
+
+
+def check_quantity(lines, ordered) -> list[Finding]:
+    """Compare billed quantities against the purchase order.
+
+    `ordered` maps a line description to the quantity on the order.
+    Billing less than ordered is fine — part deliveries are normal.
+    Billing more is not.
+    """
+    findings: list[Finding] = []
+
+    for item in lines:
+        if item.description not in ordered:
+            # Matching by exact description is brittle. A line we cannot match
+            # is left alone rather than guessed at. See the note below.
+            continue
+
+        if item.quantity > ordered[item.description]:
+            findings.append(
+                Finding(
+                    code="quantity_over_order",
+                    message=(
+                        f"{item.description}: {item.quantity} {item.unit} billed, "
+                        f"{ordered[item.description]} {item.unit} ordered."
+                    ),
+                )
+            )
+
+    return findings
+
+
+def check_purchase_order(supplier, purchase_order) -> list[Finding]:
+    if supplier.po_required and not purchase_order:
+        return [
+            Finding(
+                code="no_purchase_order",
+                message=(
+                    f"{supplier.name} requires a purchase order and the invoice "
+                    "names none."
+                ),
+            )
+        ]
+
+    return []

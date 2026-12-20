@@ -1,5 +1,5 @@
 from decimal import Decimal
-from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide
+from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity
 
 def supplier(bau, frei):
     return Supplier(name="x", bauleistung=bau, freistellung=frei)
@@ -86,3 +86,40 @@ def test_unreadable_outranks_everything():
     # if we could not read it, we cannot claim the numbers are wrong either
     findings = [finding("document_unreadable"), finding("totals_mismatch")]
     assert decide(findings) == "PRUEFUNG_NOETIG"
+
+
+def test_inv_009_bills_more_than_was_ordered():
+    # 380 m² billed against 320 ordered
+    lines = [Line("Trockenbau", Decimal("380"), "m²", Decimal("48.50"), Decimal("0"))]
+    findings = check_quantity(lines, {"Trockenbau": Decimal("320")})
+    assert [f.code for f in findings] == ["quantity_over_order"]
+
+
+def test_billing_exactly_what_was_ordered_is_fine():
+    lines = [Line("Trockenbau", Decimal("320"), "m²", Decimal("48.50"), Decimal("0"))]
+    assert check_quantity(lines, {"Trockenbau": Decimal("320")}) == []
+
+
+def test_part_delivery_is_fine():
+    lines = [Line("Trockenbau", Decimal("200"), "m²", Decimal("48.50"), Decimal("0"))]
+    assert check_quantity(lines, {"Trockenbau": Decimal("320")}) == []
+
+
+def test_an_unmatched_line_is_left_alone():
+    # deliberate: we would rather miss it than invent an order line
+    lines = [Line("Etwas anderes", Decimal("5"), "Stk", Decimal("10.00"), Decimal("19"))]
+    assert check_quantity(lines, {"Trockenbau": Decimal("320")}) == []
+
+
+def test_missing_purchase_order_when_one_is_required():
+    findings = check_purchase_order(Supplier("x", False, True, po_required=True), None)
+    assert [f.code for f in findings] == ["no_purchase_order"]
+
+
+def test_purchase_order_present():
+    assert check_purchase_order(Supplier("x", False, True, po_required=True), "PO-2026-0088") == []
+
+
+def test_aral_needs_no_purchase_order():
+    # INV-005: fuel card, no order exists and none is expected
+    assert check_purchase_order(Supplier("Aral", False, True, po_required=False), None) == []
