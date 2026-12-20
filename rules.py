@@ -5,6 +5,7 @@ No file reading here. No model. Numbers in, findings out.
 
 from dataclasses import dataclass
 from decimal import Decimal
+from datetime import timedelta
 
 # Per-line rounding and per-total rounding can legitimately differ by a cent
 # or two. A transposition error (6.986 vs 6.968) is 18 euros out, so a small
@@ -212,3 +213,31 @@ def check_vat_rate(supplier, lines) -> list[Finding]:
             )
 
     return findings
+
+
+def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> list[Finding]:
+    """Flag an early-payment discount that is still worth taking.
+
+    `today` is passed in rather than read from the clock, so this can be
+    tested. A function that asks the system what day it is cannot be.
+    """
+    if not skonto_days or not skonto_percent:
+        return []
+
+    deadline = invoice_date + timedelta(days=skonto_days)
+
+    if today > deadline:
+        return []
+
+    saving = (gross * skonto_percent / Decimal("100")).quantize(Decimal("0.01"))
+
+    return [
+        Finding(
+            code="skonto_deadline",
+            hard=False,
+            message=(
+                f"{skonto_percent}% Skonto until {deadline.isoformat()} "
+                f"saves {saving} if paid by then."
+            ),
+        )
+    ]

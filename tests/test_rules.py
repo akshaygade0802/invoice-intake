@@ -1,5 +1,7 @@
 from decimal import Decimal
-from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity, check_duplicate, check_vat_rate
+from datetime import date
+from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity, check_duplicate, check_vat_rate, check_skonto
+
 
 def supplier(bau, frei):
     return Supplier(name="x", bauleistung=bau, freistellung=frei)
@@ -170,3 +172,31 @@ def test_reverse_charge_supplier_charges_nothing():
                         allowed_vat_rates=frozenset({Decimal("0")}))
     lines = [Line("Gerüst", Decimal("150"), "m²", Decimal("43.40"), Decimal("0"))]
     assert check_vat_rate(pfeiffer, lines) == []
+
+
+def test_inv_002_skonto_is_still_available():
+    # BauStoff Nord, invoiced 05.12., 2% within 10 days, gross 28.084,00
+    findings = check_skonto(date(2026, 12, 5), 10, Decimal("2"), Decimal("28084.00"), date(2026, 12, 8))
+    assert [f.code for f in findings] == ["skonto_deadline"]
+    assert findings[0].hard is False
+    assert "561.68" in findings[0].message
+
+
+def test_skonto_on_the_last_day_still_counts():
+    # deadline is 15.12. — paying on the deadline still earns the discount
+    findings = check_skonto(date(2026, 12, 5), 10, Decimal("2"), Decimal("28084.00"), date(2026, 12, 15))
+    assert [f.code for f in findings] == ["skonto_deadline"]
+
+
+def test_skonto_deadline_already_passed():
+    findings = check_skonto(date(2026, 12, 5), 10, Decimal("2"), Decimal("28084.00"), date(2026, 12, 16))
+    assert findings == []
+
+
+def test_no_skonto_terms_at_all():
+    assert check_skonto(date(2026, 12, 5), 0, Decimal("0"), Decimal("500.00"), date(2026, 12, 6)) == []
+
+
+def test_a_skonto_hint_is_not_an_error():
+    findings = check_skonto(date(2026, 12, 5), 10, Decimal("2"), Decimal("28084.00"), date(2026, 12, 8))
+    assert decide(findings) == "GEPRUEFT_MIT_HINWEIS"
