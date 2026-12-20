@@ -260,7 +260,7 @@ INVOICES = [
         "lines": [("Abtransport Bauschutt", 6, "Fuhre", "285.00", 19)],
         "show_vat": True, "reverse_charge_note": False,
         "terms": "Zahlbar sofort.",
-        "fault": "Foto zu dunkel und schräf aufgenommen. Nicht lesbar.",
+        "fault": "Foto zu dunkel und schräg aufgenommen. Nicht lesbar.",
     },
     {
         "id": "INV-004", "stem": "INV-004_hotel_adler", "fmt": "pdf",
@@ -402,7 +402,7 @@ def totals(inv) -> dict:
 def draw_invoice(path: Path, inv: dict) -> None:
     s = SUPPLIERS[inv["supplier"]]
     t = totals(inv)
-    c = canvas.Canvas(str(path), pagesize=A4)
+    c = canvas.Canvas(str(path), pagesize=A4, invariant=1)
     w, h = A4
     left, right = 22 * mm, w - 22 * mm
     y = h - 28 * mm

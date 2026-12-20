@@ -11,7 +11,12 @@ Rebuild everything with:
 python3 generate.py
 ```
 
-It is deterministic. The same files come out every time.
+The content is reproducible: every run produces the same invoices, with the
+same text, figures and XML. The bytes are not. The PDFs carry creation
+timestamps, so the files differ from run to run. reportlab is called with
+`invariant=1`, which stops it from writing a timestamp, but the ZUGFeRD file
+(INV-002) is still stamped by pikepdf when the XML is attached, so it varies
+even with `invariant=1`.
 
 ## What is here
 
