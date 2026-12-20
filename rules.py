@@ -38,6 +38,7 @@ class Supplier:
     bauleistung: bool      # does construction work -> §13b applies
     freistellung: bool     # exemption certificate on file -> no §48 withholding
     po_required: bool = True
+    allowed_vat_rates: frozenset = frozenset({Decimal("19")})
 
 
 def check_totals(lines, stated_net, stated_vat, stated_gross) -> list[Finding]:
@@ -164,3 +165,50 @@ def check_purchase_order(supplier, purchase_order) -> list[Finding]:
         ]
 
     return []
+
+
+def check_duplicate(supplier_name, invoice_number, gross, seen) -> list[Finding]:
+    """`seen` maps (supplier, invoice number) to the gross already recorded.
+
+    An invoice number is unique per supplier, so a repeat is always worth
+    stopping — even when the amount has changed, which is the more interesting
+    case of the two.
+    """
+    key = (supplier_name, invoice_number)
+
+    if key not in seen:
+        return []
+
+    previous = seen[key]
+
+    if previous == gross:
+        message = (
+            f"Invoice {invoice_number} from {supplier_name} for {gross} "
+            "has already been recorded."
+        )
+    else:
+        message = (
+            f"Invoice {invoice_number} from {supplier_name} was already "
+            f"recorded for {previous}; this one states {gross}."
+        )
+
+    return [Finding(code="duplicate_invoice", message=message)]
+
+
+def check_vat_rate(supplier, lines) -> list[Finding]:
+    findings: list[Finding] = []
+
+    for item in lines:
+        if item.vat_rate not in supplier.allowed_vat_rates:
+            allowed = ", ".join(f"{r}%" for r in sorted(supplier.allowed_vat_rates))
+            findings.append(
+                Finding(
+                    code="vat_rate_wrong",
+                    message=(
+                        f"{item.description}: {item.vat_rate}% charged. "
+                        f"{supplier.name} may charge {allowed}."
+                    ),
+                )
+            )
+
+    return findings

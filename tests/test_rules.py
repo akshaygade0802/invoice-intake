@@ -1,5 +1,5 @@
 from decimal import Decimal
-from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity
+from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity, check_duplicate, check_vat_rate
 
 def supplier(bau, frei):
     return Supplier(name="x", bauleistung=bau, freistellung=frei)
@@ -123,3 +123,50 @@ def test_purchase_order_present():
 def test_aral_needs_no_purchase_order():
     # INV-005: fuel card, no order exists and none is expected
     assert check_purchase_order(Supplier("Aral", False, True, po_required=False), None) == []
+
+
+def test_inv_007_is_a_duplicate_of_inv_002():
+    seen = {("BauStoff Nord GmbH", "2026-11883"): Decimal("28084.00")}
+    findings = check_duplicate("BauStoff Nord GmbH", "2026-11883", Decimal("28084.00"), seen)
+    assert [f.code for f in findings] == ["duplicate_invoice"]
+
+
+def test_a_new_invoice_number_is_fine():
+    seen = {("BauStoff Nord GmbH", "2026-11883"): Decimal("28084.00")}
+    assert check_duplicate("BauStoff Nord GmbH", "2026-11999", Decimal("500.00"), seen) == []
+
+
+def test_same_number_from_a_different_supplier_is_fine():
+    # invoice numbers are unique per supplier, not across all of them
+    seen = {("BauStoff Nord GmbH", "2026-11883"): Decimal("28084.00")}
+    assert check_duplicate("Kran Weber GmbH", "2026-11883", Decimal("900.00"), seen) == []
+
+
+def test_same_number_with_a_changed_amount_is_reported():
+    seen = {("BauStoff Nord GmbH", "2026-11883"): Decimal("28084.00")}
+    findings = check_duplicate("BauStoff Nord GmbH", "2026-11883", Decimal("31000.00"), seen)
+    assert [f.code for f in findings] == ["duplicate_invoice"]
+    assert "28084.00" in findings[0].message
+
+
+def test_inv_010_charges_seven_percent_on_goods():
+    ritter = Supplier("Malerbetrieb Ritter", False, True)
+    lines = [Line("Dispersionsfarbe", Decimal("180"), "Eimer", Decimal("34.50"), Decimal("7"))]
+    assert [f.code for f in check_vat_rate(ritter, lines)] == ["vat_rate_wrong"]
+
+
+def test_inv_004_mixes_two_rates_legitimately():
+    adler = Supplier("Hotel Adler", False, True,
+                     allowed_vat_rates=frozenset({Decimal("7"), Decimal("19")}))
+    lines = [
+        Line("Übernachtung", Decimal("8"), "Nacht", Decimal("44.50"), Decimal("7")),
+        Line("Parkplatz", Decimal("4"), "Tag", Decimal("25.00"), Decimal("19")),
+    ]
+    assert check_vat_rate(adler, lines) == []
+
+
+def test_reverse_charge_supplier_charges_nothing():
+    pfeiffer = Supplier("Gerüstbau Pfeiffer", True, True,
+                        allowed_vat_rates=frozenset({Decimal("0")}))
+    lines = [Line("Gerüst", Decimal("150"), "m²", Decimal("43.40"), Decimal("0"))]
+    assert check_vat_rate(pfeiffer, lines) == []
