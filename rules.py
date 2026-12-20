@@ -139,28 +139,35 @@ def decide(findings) -> str:
     return "GEPRUEFT"
 
 
-def check_quantity(lines, ordered) -> list[Finding]:
-    """Compare billed quantities against the purchase order.
+def check_quantity(lines, ordered, delivered=None) -> list[Finding]:
+    """Three-way match: invoice against order and against delivery note.
 
-    `ordered` maps a line description to the quantity on the order.
     Billing less than ordered is fine — part deliveries are normal.
-    Billing more is not.
+    Billing more than was ordered, or more than actually arrived, is not.
     """
     findings: list[Finding] = []
+    delivered = delivered or {}
 
     for item in lines:
-        if item.description not in ordered:
-            # Matching by exact description is brittle. A line we cannot match
-            # is left alone rather than guessed at. See the note below.
-            continue
-
-        if item.quantity > ordered[item.description]:
+        if item.description in ordered and item.quantity > ordered[item.description]:
             findings.append(
                 Finding(
                     code="quantity_over_order",
                     message=(
                         f"{item.description}: {item.quantity} {item.unit} billed, "
                         f"{ordered[item.description]} {item.unit} ordered."
+                    ),
+                )
+            )
+            continue  # one finding per line is enough for the reviewer
+
+        if item.description in delivered and item.quantity > delivered[item.description]:
+            findings.append(
+                Finding(
+                    code="quantity_over_order",
+                    message=(
+                        f"{item.description}: {item.quantity} {item.unit} billed, "
+                        f"only {delivered[item.description]} {item.unit} delivered."
                     ),
                 )
             )
@@ -258,7 +265,7 @@ def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> lis
     ]
 
 
-def check_invoice(invoice, supplier, ordered, seen, today):
+def check_invoice(invoice, supplier, ordered, seen, today, delivered=None):
     """Run every check and return (status, findings)."""
     findings: list[Finding] = []
 
@@ -277,7 +284,7 @@ def check_invoice(invoice, supplier, ordered, seen, today):
         vat_charged=invoice.stated_vat > 0,
         reverse_charge_note=invoice.reverse_charge_note,
     )
-    findings += check_quantity(invoice.lines, ordered)
+    findings += check_quantity(invoice.lines, ordered, delivered)
     findings += check_purchase_order(supplier, invoice.purchase_order)
     findings += check_duplicate(
         invoice.supplier_name, invoice.invoice_number, invoice.stated_gross, seen

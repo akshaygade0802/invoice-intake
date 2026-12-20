@@ -257,3 +257,18 @@ def test_a_bauleistung_supplier_is_not_reported_twice():
     )
     _, findings = check_invoice(invoice, schulz, {}, {}, date(2026, 12, 20))
     assert [f.code for f in findings] == ["reverse_charge_missing"]
+
+
+def test_billed_more_than_was_delivered():
+    # ordered 320, delivered 300, billed 320 — matches the order, but 20 never arrived
+    lines = [Line("Trockenbau", Decimal("320"), "m²", Decimal("48.50"), Decimal("0"))]
+    findings = check_quantity(lines, {"Trockenbau": Decimal("320")}, {"Trockenbau": Decimal("300")})
+    assert [f.code for f in findings] == ["quantity_over_order"]
+    assert "delivered" in findings[0].message
+
+
+def test_over_order_is_reported_once_not_twice():
+    # 380 billed against 320 ordered and 320 delivered: one fault, one finding
+    lines = [Line("Trockenbau", Decimal("380"), "m²", Decimal("48.50"), Decimal("0"))]
+    findings = check_quantity(lines, {"Trockenbau": Decimal("320")}, {"Trockenbau": Decimal("320")})
+    assert len(findings) == 1
