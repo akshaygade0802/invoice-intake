@@ -5,7 +5,7 @@ No file reading here. No model. Numbers in, findings out.
 
 from dataclasses import dataclass
 from decimal import Decimal
-from datetime import timedelta
+from datetime import date, timedelta
 
 # Per-line rounding and per-total rounding can legitimately differ by a cent
 # or two. A transposition error (6.986 vs 6.968) is 18 euros out, so a small
@@ -40,6 +40,21 @@ class Supplier:
     freistellung: bool     # exemption certificate on file -> no §48 withholding
     po_required: bool = True
     allowed_vat_rates: frozenset = frozenset({Decimal("19")})
+
+
+@dataclass(frozen=True)
+class Invoice:
+    supplier_name: str
+    invoice_number: str
+    invoice_date: date
+    purchase_order: str | None
+    lines: list
+    stated_net: Decimal
+    stated_vat: Decimal
+    stated_gross: Decimal
+    reverse_charge_note: bool
+    skonto_days: int = 0
+    skonto_percent: Decimal = Decimal("0")
 
 
 def check_totals(lines, stated_net, stated_vat, stated_gross) -> list[Finding]:
@@ -241,3 +256,38 @@ def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> lis
             ),
         )
     ]
+
+
+def check_invoice(invoice, supplier, ordered, seen, today):
+    """Run every check and return (status, findings)."""
+    findings: list[Finding] = []
+
+    findings += check_totals(
+        invoice.lines, invoice.stated_net, invoice.stated_vat, invoice.stated_gross
+    )
+
+    # §13b governs VAT entirely for construction suppliers, and
+    # check_reverse_charge already covers it. Running the rate check as well
+    # would report one fault twice and make the reviewer check it twice.
+    if not supplier.bauleistung:
+        findings += check_vat_rate(supplier, invoice.lines)
+
+    findings += check_reverse_charge(
+        supplier,
+        vat_charged=invoice.stated_vat > 0,
+        reverse_charge_note=invoice.reverse_charge_note,
+    )
+    findings += check_quantity(invoice.lines, ordered)
+    findings += check_purchase_order(supplier, invoice.purchase_order)
+    findings += check_duplicate(
+        invoice.supplier_name, invoice.invoice_number, invoice.stated_gross, seen
+    )
+    findings += check_skonto(
+        invoice.invoice_date,
+        invoice.skonto_days,
+        invoice.skonto_percent,
+        invoice.stated_gross,
+        today,
+    )
+
+    return decide(findings), findings

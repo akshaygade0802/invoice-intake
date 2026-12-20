@@ -1,6 +1,6 @@
 from decimal import Decimal
 from datetime import date
-from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity, check_duplicate, check_vat_rate, check_skonto
+from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity, check_duplicate, check_vat_rate, check_skonto, Invoice, check_invoice
 
 
 def supplier(bau, frei):
@@ -200,3 +200,60 @@ def test_no_skonto_terms_at_all():
 def test_a_skonto_hint_is_not_an_error():
     findings = check_skonto(date(2026, 12, 5), 10, Decimal("2"), Decimal("28084.00"), date(2026, 12, 8))
     assert decide(findings) == "GEPRUEFT_MIT_HINWEIS"
+
+
+def test_inv_001_end_to_end():
+    schulz = Supplier("Schulz Gerüstbau GmbH", True, False, True, frozenset({Decimal("0")}))
+    invoice = Invoice(
+        "Schulz Gerüstbau GmbH", "R-4471", date(2026, 12, 4), "PO-2026-0088",
+        [
+            Line("Gerüst Stellung", Decimal("50"), "m²", Decimal("42.00"), Decimal("19")),
+            Line("Gerüst Vorhaltung", Decimal("4"), "Wo", Decimal("500.00"), Decimal("19")),
+            Line("Abbau", Decimal("1"), "psch", Decimal("3900.00"), Decimal("19")),
+        ],
+        Decimal("8000.00"), Decimal("1520.00"), Decimal("9520.00"), reverse_charge_note=False,
+    )
+    status, findings = check_invoice(invoice, schulz, {}, {}, date(2026, 12, 20))
+    assert status == "FEHLER"
+    assert [f.code for f in findings] == ["reverse_charge_missing", "withholding_tax_due"]
+
+
+def baustoff_invoice():
+    return Invoice(
+        "BauStoff Nord GmbH", "2026-11883", date(2026, 12, 5), "PO-2026-0091",
+        [
+            Line("Zement CEM II 42,5", Decimal("240"), "Sack", Decimal("18.50"), Decimal("19")),
+            Line("Kantholz 10x10", Decimal("600"), "m", Decimal("14.20"), Decimal("19")),
+            Line("Dämmplatten WLG 035", Decimal("400"), "m²", Decimal("26.60"), Decimal("19")),
+        ],
+        Decimal("23600.00"), Decimal("4484.00"), Decimal("28084.00"),
+        reverse_charge_note=False, skonto_days=10, skonto_percent=Decimal("2"),
+    )
+
+
+def test_inv_002_is_clean_with_a_skonto_hint():
+    nord = Supplier("BauStoff Nord GmbH", False, True, True)
+    status, findings = check_invoice(baustoff_invoice(), nord, {}, {}, date(2026, 12, 8))
+    assert status == "GEPRUEFT_MIT_HINWEIS"
+    assert [f.code for f in findings] == ["skonto_deadline"]
+
+
+def test_inv_007_is_the_same_invoice_sent_twice():
+    nord = Supplier("BauStoff Nord GmbH", False, True, True)
+    seen = {("BauStoff Nord GmbH", "2026-11883"): Decimal("28084.00")}
+    status, findings = check_invoice(baustoff_invoice(), nord, {}, seen, date(2026, 12, 20))
+    assert status == "FEHLER"
+    assert [f.code for f in findings] == ["duplicate_invoice"]
+
+
+def test_a_bauleistung_supplier_is_not_reported_twice():
+    # Schulz charges 19% where §13b applies. That is one fault, not two:
+    # the rate check must stay quiet and let §13b speak.
+    schulz = Supplier("Schulz", True, True, True, frozenset({Decimal("0")}))
+    invoice = Invoice(
+        "Schulz", "R-1", date(2026, 12, 4), "PO-1",
+        [Line("Gerüst", Decimal("10"), "m²", Decimal("100.00"), Decimal("19"))],
+        Decimal("1000.00"), Decimal("190.00"), Decimal("1190.00"), reverse_charge_note=False,
+    )
+    _, findings = check_invoice(invoice, schulz, {}, {}, date(2026, 12, 20))
+    assert [f.code for f in findings] == ["reverse_charge_missing"]
