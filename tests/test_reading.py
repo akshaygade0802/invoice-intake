@@ -4,8 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from reading import NoXmlFound, read_xml, xml_bytes
+from reading import NoXmlFound, read_xml, xml_bytes, pdf_text, NotEnoughText, german_number, read_pdf
 from rules import Supplier, check_invoice
+
+import json
 
 INVOICES = Path(__file__).parent.parent / "testdata" / "invoices"
 
@@ -48,3 +50,62 @@ def test_inv_002_passes_the_checks_but_the_skonto_is_missed():
     status, findings = check_invoice(invoice, nord, {}, {}, date(2026, 12, 8))
     assert status == "GEPRUEFT"
     assert findings == []
+
+
+
+EXPECTED = {
+    e["id"]: e
+    for e in json.loads((INVOICES.parent / "expected.json").read_text())
+}
+
+
+def test_german_numbers():
+    assert german_number("1.234,56") == Decimal("1234.56")
+    assert german_number("456,00") == Decimal("456.00")
+    assert german_number("50") == Decimal("50")
+
+
+@pytest.mark.parametrize("invoice_id,filename", [
+    ("INV-001", "INV-001_schulz_geruestbau.pdf"),
+    ("INV-004", "INV-004_hotel_adler.pdf"),
+    ("INV-005", "INV-005_aral_tankkarte.pdf"),
+    ("INV-007", "INV-007_baustoff_nord_duplikat.pdf"),
+    ("INV-008", "INV-008_kran_weber.pdf"),
+    ("INV-009", "INV-009_trockenbau_keller.pdf"),
+    ("INV-010", "INV-010_maler_ritter.pdf"),
+    ("INV-012", "INV-012_geruestbau_pfeiffer.pdf"),
+])
+def test_every_pdf_matches_expected_json(invoice_id, filename):
+    invoice = read_pdf(INVOICES / filename)
+    want = EXPECTED[invoice_id]["fields"]
+
+    assert invoice.invoice_number == want["invoice_number"]
+    assert invoice.invoice_date.isoformat() == want["invoice_date"]
+    assert invoice.stated_net == Decimal(want["net"])
+    assert invoice.stated_vat == Decimal(want["vat"])
+    assert invoice.stated_gross == Decimal(want["gross"])
+    assert len(invoice.lines) == want["line_count"]
+
+
+def test_inv_008_reports_the_wrong_number_the_document_states():
+    # The reader's job is to report what is written, not to correct it.
+    # check_totals is what notices the lines come to 6968.
+    invoice = read_pdf(INVOICES / "INV-008_kran_weber.pdf")
+    assert invoice.stated_net == Decimal("6986.00")
+    assert sum(line.amount for line in invoice.lines) == Decimal("6968.00")
+
+
+def test_hotel_adler_adds_two_vat_rates():
+    invoice = read_pdf(INVOICES / "INV-004_hotel_adler.pdf")
+    assert invoice.stated_vat == Decimal("43.92")        # 24,92 at 7% + 19,00 at 19%
+    assert {line.vat_rate for line in invoice.lines} == {Decimal("7"), Decimal("19")}
+
+
+def test_the_reverse_charge_note_is_found():
+    assert read_pdf(INVOICES / "INV-012_geruestbau_pfeiffer.pdf").reverse_charge_note
+    assert not read_pdf(INVOICES / "INV-001_schulz_geruestbau.pdf").reverse_charge_note
+
+
+def test_the_scan_has_no_text_layer():
+    with pytest.raises(NotEnoughText):
+        pdf_text(INVOICES / "INV-011_container_sauer_scan.pdf")
