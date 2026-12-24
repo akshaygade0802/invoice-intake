@@ -1,6 +1,22 @@
-from decimal import Decimal
 from datetime import date
-from rules import Finding, Line, Supplier, check_reverse_charge, check_totals, decide, check_purchase_order, check_quantity, check_duplicate, check_vat_rate, check_skonto, Invoice, check_invoice
+from decimal import Decimal
+
+from rules import (
+    Finding,
+    Invoice,
+    Line,
+    Supplier,
+    check_duplicate,
+    check_invoice,
+    check_price,
+    check_purchase_order,
+    check_quantity,
+    check_reverse_charge,
+    check_skonto,
+    check_totals,
+    check_vat_rate,
+    decide,
+)
 
 
 def supplier(bau, frei):
@@ -289,3 +305,25 @@ def test_instalments_cannot_add_up_past_the_order():
         already_invoiced={"Farbe": Decimal("320")},
     )
     assert [f.code for f in findings] == ["quantity_over_order"]
+
+
+def test_billing_above_the_agreed_price():
+    lines = [Line("Fassadengerüst", Decimal("420"), "m²", Decimal("14.00"), Decimal("0"))]
+    findings = check_price(lines, {"Fassadengerüst": Decimal("11.50")})
+    assert [f.code for f in findings] == ["price_over_order"]
+    assert "1050.00" in findings[0].message
+
+
+def test_the_agreed_price_passes():
+    lines = [Line("Fassadengerüst", Decimal("420"), "m²", Decimal("11.50"), Decimal("0"))]
+    assert check_price(lines, {"Fassadengerüst": Decimal("11.50")}) == []
+
+
+def test_a_discount_is_not_a_problem():
+    lines = [Line("Fassadengerüst", Decimal("420"), "m²", Decimal("10.00"), Decimal("0"))]
+    assert check_price(lines, {"Fassadengerüst": Decimal("11.50")}) == []
+
+
+def test_a_line_not_on_the_order_is_left_alone():
+    lines = [Line("Etwas anderes", Decimal("5"), "Stk", Decimal("99.00"), Decimal("19"))]
+    assert check_price(lines, {"Fassadengerüst": Decimal("11.50")}) == []

@@ -41,6 +41,7 @@ class Line:
             return self.stated_amount
         return (self.quantity * self.unit_price).quantize(Decimal("0.01"))
 
+
 @dataclass(frozen=True)
 class Supplier:
     name: str
@@ -190,6 +191,36 @@ def check_quantity(lines, ordered, delivered=None, already_invoiced=None) -> lis
     return findings
 
 
+def check_price(lines, agreed) -> list[Finding]:
+    """Compare the billed unit price against the price on the order.
+
+    `agreed` maps a line description to the agreed unit price.
+    Charging less than agreed is fine. Charging more is not.
+    """
+    findings: list[Finding] = []
+
+    for item in lines:
+        if item.description not in agreed:
+            continue
+
+        price = agreed[item.description]
+        if item.unit_price - price <= TOLERANCE:
+            continue
+
+        extra = ((item.unit_price - price) * item.quantity).quantize(Decimal("0.01"))
+        findings.append(
+            Finding(
+                code="price_over_order",
+                message=(
+                    f"{item.description}: {item.unit_price} per {item.unit} billed, "
+                    f"{price} agreed. That is {extra} more than the order."
+                ),
+            )
+        )
+
+    return findings
+
+
 def check_purchase_order(supplier, purchase_order) -> list[Finding]:
     if supplier.po_required and not purchase_order:
         return [
@@ -280,7 +311,8 @@ def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> lis
     ]
 
 
-def check_invoice(invoice, supplier, ordered, seen, today, delivered=None, already_invoiced=None):
+def check_invoice(invoice, supplier, ordered, seen, today,
+                  delivered=None, already_invoiced=None, agreed_prices=None):
     """Run every check and return (status, findings)."""
     findings: list[Finding] = []
 
@@ -300,6 +332,7 @@ def check_invoice(invoice, supplier, ordered, seen, today, delivered=None, alrea
         reverse_charge_note=invoice.reverse_charge_note,
     )
     findings += check_quantity(invoice.lines, ordered, delivered, already_invoiced)
+    findings += check_price(invoice.lines, agreed_prices or {})
     findings += check_purchase_order(supplier, invoice.purchase_order)
     findings += check_duplicate(
         invoice.supplier_name, invoice.invoice_number, invoice.stated_gross, seen
