@@ -51,6 +51,12 @@ the job.
 
 ### What the patterns can and cannot do
 
+The scan (`INV-011`) proved this before the model was even built. OCR read it
+at 93% confidence and got every character right — and the patterns still found
+no totals, because that document says `Nettobetrag 830,00` where the digital
+PDFs say `Nettobetrag 830,00 EUR`. Three patterns had to be widened for one
+extra layout. A real inbox has hundreds.
+
 The patterns in `reading.py` are fitted to the layouts in `testdata/`. A real
 supplier might write `Rechnungs-Nr.` instead of `Rechnungsnummer:`, put the
 totals in a box on the right, or call the net total `Gesamtbetrag netto`. The

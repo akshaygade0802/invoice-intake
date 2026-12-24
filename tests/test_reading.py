@@ -4,7 +4,20 @@ from pathlib import Path
 
 import pytest
 
-from reading import NoXmlFound, read_xml, xml_bytes, pdf_text, NotEnoughText, german_number, read_pdf
+from reading import (
+    NotEnoughText,
+    NoXmlFound,
+    Unreadable,
+    german_number,
+    ocr_text,
+    pdf_text,
+    read_invoice,
+    read_ocr,
+    read_pdf,
+    read_xml,
+    xml_bytes,
+)
+
 from rules import Supplier, check_invoice
 
 import json
@@ -109,3 +122,35 @@ def test_the_reverse_charge_note_is_found():
 def test_the_scan_has_no_text_layer():
     with pytest.raises(NotEnoughText):
         pdf_text(INVOICES / "INV-011_container_sauer_scan.pdf")
+
+
+def test_the_scan_is_read_by_ocr():
+    invoice = read_ocr(INVOICES / "INV-011_container_sauer_scan.pdf")
+    assert invoice.invoice_number == "CS-2026-9041"
+    assert invoice.stated_net == Decimal("830.00")
+    assert invoice.stated_gross == Decimal("987.70")
+    assert len(invoice.lines) == 3
+
+
+def test_the_photo_is_unreadable():
+    with pytest.raises(Unreadable) as raised:
+        ocr_text(INVOICES / "IMG_8841.jpg")
+    assert raised.value.confidence < 55.0
+
+
+def test_read_invoice_picks_the_right_path():
+    cases = {
+        "INV-006_elektro_vogt_xrechnung.xml": "EV-2026-0774",   # XML
+        "INV-002_baustoff_nord_zugferd.pdf": "2026-11883",      # XML inside a PDF
+        "INV-001_schulz_geruestbau.pdf": "R-4471",              # pdfplumber
+        "INV-011_container_sauer_scan.pdf": "CS-2026-9041",     # OCR
+    }
+    for filename, number in cases.items():
+        assert read_invoice(INVOICES / filename).invoice_number == number
+
+
+def test_an_unreadable_document_yields_no_invoice_at_all():
+    # Not a partial Invoice with empty fields. Nothing. If we could not read
+    # it, we must not pretend to have read some of it.
+    with pytest.raises(Unreadable):
+        read_invoice(INVOICES / "IMG_8841.jpg")
