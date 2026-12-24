@@ -168,6 +168,13 @@ SUPPLIERS = {
     },
 }
 
+# Which VAT rates a supplier may charge is master data, like §13b. A
+# construction supplier charges none. Hotel Adler legitimately bills 7% on
+# rooms and 19% on parking. Everyone else here charges 19%.
+MIXED_RATES = {"Hotel Adler Mainz": ["7", "19"]}
+for _name, _info in SUPPLIERS.items():
+    _info["allowed_vat_rates"] = ["0"] if _info["bauleistung"] else MIXED_RATES.get(_name, ["19"])
+
 # What we ordered. quantity, unit, agreed unit price.
 PURCHASE_ORDERS = {
     "PO-2026-0088": {"supplier": "Schulz Gerüstbau GmbH", "lines": [

@@ -27,11 +27,19 @@ class Line:
     unit: str
     unit_price: Decimal
     vat_rate: Decimal
+    stated_amount: Decimal = None
 
     @property
     def amount(self) -> Decimal:
-        return (self.quantity * self.unit_price).quantize(Decimal("0.01"))
+        """What this line costs.
 
+        Prefer the figure the invoice states. Quantity times unit price is
+        only a fallback: a displayed unit price is often rounded, so
+        recomputing introduces an error the document never had.
+        """
+        if self.stated_amount is not None:
+            return self.stated_amount
+        return (self.quantity * self.unit_price).quantize(Decimal("0.01"))
 
 @dataclass(frozen=True)
 class Supplier:

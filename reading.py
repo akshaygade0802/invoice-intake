@@ -23,6 +23,7 @@ from pdf2image import convert_from_path
 from PIL import Image
 
 from rules import Invoice, Line
+from dataclasses import replace
 
 # ---------------------------------------------------------------- settings
 
@@ -56,6 +57,7 @@ VAT_ON_LINE = re.compile(r"^(\d+)% USt\.$")
 NET_TOTAL = re.compile(r"Nettobetrag\s+(\d[\d.]*,\d{2})")
 GROSS_TOTAL = re.compile(r"Rechnungsbetrag\s+(\d[\d.]*,\d{2})")
 VAT_TOTAL = re.compile(r"zzgl\.\s+\d+% USt\.(?:\s+auf\s+\d[\d.]*,\d{2})?\s+(\d[\d.]*,\d{2})")
+VAT_RATE_IN_TOTAL = re.compile(r"zzgl\.\s+(\d+)% USt\.")
 INVOICE_NUMBER = re.compile(r"Rechnungsnummer:\s*(\S+)")
 INVOICE_DATE = re.compile(r"Rechnungsdatum:\s*(\d{4}-\d{2}-\d{2})")
 ORDER_NUMBER = re.compile(r"Ihre Bestellung:\s*(\S+)")
@@ -135,6 +137,9 @@ def read_xml(path) -> Invoice:
                 vat_rate=Decimal(
                     _xml_text(item, ".//ram:ApplicableTradeTax/ram:RateApplicablePercent", "0")
                 ),
+                stated_amount=Decimal(
+                    _xml_text(item, ".//ram:LineTotalAmount", "0")
+                ),
             )
         )
 
@@ -192,8 +197,17 @@ def _invoice_from_text(text: str) -> Invoice:
                 unit=item["unit"],
                 unit_price=german_number(item["price"]),
                 vat_rate=rate,
+                stated_amount=german_number(item["amount"]),
             )
         )
+
+    # Some layouts print the rate only once, in the totals, instead of under
+    # every line. If no line carried a rate and exactly one rate appears in
+    # the totals, it applies to all of them.
+    rates_in_total = set(VAT_RATE_IN_TOTAL.findall(text))
+    if lines and all(line.vat_rate == 0 for line in lines) and len(rates_in_total) == 1:
+        only = Decimal(rates_in_total.pop())
+        lines = [replace(line, vat_rate=only) for line in lines]
 
     # One invoice can carry several rates, each on its own line. Add them up.
     vat = sum((german_number(v) for v in VAT_TOTAL.findall(text)), Decimal("0.00"))
