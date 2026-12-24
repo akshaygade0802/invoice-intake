@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -20,10 +21,12 @@ from reading import (
 
 from rules import Supplier, check_invoice
 
-import json
-
 INVOICES = Path(__file__).parent.parent / "testdata" / "invoices"
 
+EXPECTED = {
+    e["id"]: e
+    for e in json.loads((INVOICES.parent / "expected.json").read_text())
+}
 
 def test_xrechnung_is_read_exactly():
     invoice = read_xml(INVOICES / "INV-006_elektro_vogt_xrechnung.xml")
@@ -55,21 +58,15 @@ def test_a_plain_pdf_carries_no_xml():
 
 
 def test_inv_002_passes_the_checks_but_the_skonto_is_missed():
-    # Reading and deciding meet for the first time. The invoice is clean —
-    # but it should be GEPRUEFT_MIT_HINWEIS, not GEPRUEFT, because a 2%
-    # Skonto is running. read_xml does not see it yet. See below.
+    # A known gap, not a bug: the Skonto lives in a German sentence in the
+    # payment terms, which read_xml cannot parse. The model will fix it.
+    # When it does, THIS TEST WILL FAIL — and that is correct. Update it
+    # to expect GEPRUEFT_MIT_HINWEIS then. See the xfail in test_pipeline.py.
     invoice = read_xml(INVOICES / "INV-002_baustoff_nord_zugferd.pdf")
     nord = Supplier("BauStoff Nord GmbH", False, True, True)
     status, findings = check_invoice(invoice, nord, {}, {}, date(2026, 12, 8))
     assert status == "GEPRUEFT"
     assert findings == []
-
-
-
-EXPECTED = {
-    e["id"]: e
-    for e in json.loads((INVOICES.parent / "expected.json").read_text())
-}
 
 
 def test_german_numbers():
