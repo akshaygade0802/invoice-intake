@@ -11,6 +11,41 @@ Built against a test set of twelve invoices with known faults, in
 [`testdata/`](testdata/README.md). The correct answer for every one of them
 exists in `expected.json` before any code reads a file.
 
+## Try it
+
+```bash
+python run.py testdata/invoices 2026-12-08
+```
+
+```
+12 documents in testdata/invoices
+
+  FAIL  INV-001   FEHLER                reverse_charge_missing, withholding_tax_due
+  ok    INV-002   GEPRUEFT              -
+  ?     INV-003   PRUEFUNG_NOETIG       document_unreadable
+  ok    INV-004   GEPRUEFT              -
+  ok    INV-005   GEPRUEFT              -
+  ok    INV-006   GEPRUEFT              -
+  FAIL  INV-007   FEHLER                duplicate_invoice
+  FAIL  INV-008   FEHLER                totals_mismatch
+  FAIL  INV-009   FEHLER                quantity_over_order
+  FAIL  INV-010   FEHLER                vat_rate_wrong
+  ok    INV-011   GEPRUEFT              -
+  ok    INV-012   GEPRUEFT              -
+
+    6  GEPRUEFT
+    5  FEHLER
+    1  PRUEFUNG_NOETIG
+
+  6 of 12 need a person.
+```
+
+For one document, with its fields, lines and findings:
+
+```bash
+python run.py testdata/invoices/INV-001_schulz_geruestbau.pdf 2026-12-08
+```
+
 ## The design, in one line
 
 **The model reads. Python decides.**
