@@ -62,6 +62,7 @@ class Invoice:
     stated_vat: Decimal
     stated_gross: Decimal
     reverse_charge_note: bool
+    payment_terms: str = ""
     skonto_days: int = 0
     skonto_percent: Decimal = Decimal("0")
 
@@ -288,6 +289,10 @@ def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> lis
 
     `today` is passed in rather than read from the clock, so this can be
     tested. A function that asks the system what day it is cannot be.
+
+    The discount is taken from the gross amount, which is the normal German
+    convention. See the README: a clause on the net amount exists and is not
+    handled here.
     """
     if not skonto_days or not skonto_percent:
         return []
@@ -298,14 +303,16 @@ def check_skonto(invoice_date, skonto_days, skonto_percent, gross, today) -> lis
         return []
 
     saving = (gross * skonto_percent / Decimal("100")).quantize(Decimal("0.01"))
+    payable = (gross - saving).quantize(Decimal("0.01"))
 
     return [
         Finding(
             code="skonto_deadline",
             hard=False,
             message=(
-                f"{skonto_percent}% Skonto until {deadline.isoformat()} "
-                f"saves {saving} if paid by then."
+                f"{skonto_percent}% Skonto until {deadline.isoformat()}: pay "
+                f"{payable} instead of {gross}, saving {saving}. The VAT share "
+                f"is corrected under §17 UStG when the payment is booked."
             ),
         )
     ]

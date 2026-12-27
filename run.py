@@ -6,12 +6,15 @@
 An optional second argument fixes the date, for repeatable output:
 
     python run.py testdata/invoices 2026-12-08
+
+Add --model to let the local model read free-text payment terms.
 """
 
 import sys
 from datetime import date
 from pathlib import Path
 
+from model import read_skonto
 from pipeline import load_master, process, process_folder
 
 MARK = {
@@ -22,8 +25,8 @@ MARK = {
 }
 
 
-def run_folder(folder: Path, today: date) -> int:
-    results = process_folder(folder, today)
+def run_folder(folder: Path, today: date, read_terms=None) -> int:
+    results = process_folder(folder, today, read_terms=read_terms)
     counts = {}
 
     print(f"\n{len(results)} documents in {folder}\n")
@@ -42,9 +45,11 @@ def run_folder(folder: Path, today: date) -> int:
     return 1 if needs_a_person else 0
 
 
-def run_one(path: Path, today: date) -> int:
+def run_one(path: Path, today: date, read_terms=None) -> int:
     suppliers, orders, notes = load_master()
-    status, findings, invoice = process(path, suppliers, orders, notes, today)
+    status, findings, invoice = process(
+        path, suppliers, orders, notes, today, read_terms=read_terms
+    )
 
     print(f"\n{path.name}")
     print(f"  status   {status}")
@@ -63,7 +68,7 @@ def run_one(path: Path, today: date) -> int:
     print(f"  net      {invoice.stated_net:>12}")
     print(f"  VAT      {invoice.stated_vat:>12}")
     print(f"  gross    {invoice.stated_gross:>12}")
-    print(f"  §13b     {'yes' if invoice.reverse_charge_note else 'no'}")
+    print(f"  13b      {'yes' if invoice.reverse_charge_note else 'no'}")
 
     print("\n  lines")
     for line in invoice.lines:
@@ -85,18 +90,23 @@ def run_one(path: Path, today: date) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) < 2:
+    args = [a for a in sys.argv[1:] if a != "--model"]
+    read_terms = read_skonto if "--model" in sys.argv else None
+
+    if not args:
         print(__doc__)
         return 2
 
-    target = Path(sys.argv[1])
-    today = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
+    target = Path(args[0])
+    today = date.fromisoformat(args[1]) if len(args) > 1 else date.today()
 
     if not target.exists():
         print(f"not found: {target}")
         return 2
 
-    return run_folder(target, today) if target.is_dir() else run_one(target, today)
+    if target.is_dir():
+        return run_folder(target, today, read_terms)
+    return run_one(target, today, read_terms)
 
 
 if __name__ == "__main__":

@@ -164,6 +164,9 @@ def read_xml(path) -> Invoice:
         stated_vat=Decimal(_xml_text(totals, "ram:TaxTotalAmount", "0")),
         stated_gross=Decimal(_xml_text(totals, "ram:GrandTotalAmount", "0")),
         reverse_charge_note=(category == "AE"),
+        payment_terms=_xml_text(
+            settlement, "ram:SpecifiedTradePaymentTerms/ram:Description", ""
+        ),
     )
 
 

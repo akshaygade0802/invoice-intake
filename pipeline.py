@@ -6,6 +6,7 @@ and hands both to the rules.
 """
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -41,7 +42,8 @@ def order_prices(order):
     return {d: Decimal(p) for d, q, u, p in order["lines"]}
 
 
-def process(path, suppliers, orders, notes, today, seen=None, already_invoiced=None):
+def process(path, suppliers, orders, notes, today, seen=None,
+            already_invoiced=None, read_terms=None):
     """Read one document and judge it. Returns (status, findings, invoice)."""
     seen = seen if seen is not None else {}
 
@@ -56,6 +58,12 @@ def process(path, suppliers, orders, notes, today, seen=None, already_invoiced=N
             ),
         )
         return decide([finding]), [finding], None
+
+    # The one place a model is used: payment terms are free text, so nothing
+    # else can read them. Python still does every calculation that follows.
+    if read_terms is not None and invoice.payment_terms:
+        days, percent = read_terms(invoice.payment_terms)
+        invoice = replace(invoice, skonto_days=days, skonto_percent=percent)
 
     order = orders.get(invoice.purchase_order) if invoice.purchase_order else None
     ordered = order_quantities(order) if order else {}
@@ -75,7 +83,7 @@ def process(path, suppliers, orders, notes, today, seen=None, already_invoiced=N
     return status, findings, invoice
 
 
-def process_folder(folder, today, master=MASTER):
+def process_folder(folder, today, master=MASTER, read_terms=None):
     """Process every document in order, carrying duplicate history forward."""
     suppliers, orders, notes = load_master(master)
     index = json.loads((Path(folder).parent / "index.json").read_text())
@@ -83,7 +91,8 @@ def process_folder(folder, today, master=MASTER):
     seen, results = {}, []
     for row in index:
         status, findings, invoice = process(
-            Path(folder) / row["file"], suppliers, orders, notes, today, seen
+            Path(folder) / row["file"], suppliers, orders, notes, today, seen,
+            read_terms=read_terms,
         )
         results.append((row["id"], status, findings))
 

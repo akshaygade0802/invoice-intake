@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -30,9 +31,23 @@ def test_every_invoice_matches_expected(invoice_id, results):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="Skonto is a German sentence in the payment terms. Needs the model.",
+    reason="Without a model, free-text Skonto terms cannot be read.",
 )
-def test_inv_002_skonto_is_not_found_yet(results):
+def test_the_skonto_is_missed_without_a_model(results):
     _, status, findings = results["INV-002"]
     assert status == "GEPRUEFT_MIT_HINWEIS"
     assert [f.code for f in findings] == ["skonto_deadline"]
+
+
+def test_the_model_closes_the_skonto_gap():
+    # A fake standing in for ministral-3. The point is the wiring, not the
+    # model: once the terms are read, INV-002 becomes a hint, not a pass.
+    fake = lambda terms: (10, Decimal("2"))
+    results = {
+        row[0]: row
+        for row in process_folder(INVOICES, date(2026, 12, 8), read_terms=fake)
+    }
+    _, status, findings = results["INV-002"]
+    assert status == "GEPRUEFT_MIT_HINWEIS"
+    assert [f.code for f in findings] == ["skonto_deadline"]
+    assert "561.68" in findings[0].message
