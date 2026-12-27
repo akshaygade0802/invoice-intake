@@ -1,11 +1,11 @@
 # invoice-intake
 
-Checks German construction invoices before they are paid.
+Checks German construction invoices before they are paid, and writes the
+approved ones into the accounting system.
 
 Reads an invoice — XRechnung, ZUGFeRD, a digital PDF, a scan or a photo —
-pulls out the fields, and runs nine checks against supplier master data,
-purchase orders and delivery notes. Returns one of four statuses and a list
-of findings a reviewer can act on.
+pulls out the fields, runs nine checks against supplier master data, purchase
+orders and delivery notes, and exports what passes as a DATEV Buchungsstapel.
 
 Built against a test set of twelve invoices with known faults, in
 [`testdata/`](testdata/README.md). The correct answer for every one of them
@@ -14,14 +14,15 @@ exists in `expected.json` before any code reads a file.
 ## Try it
 
 ```bash
-python run.py testdata/invoices 2026-12-08 --model
+python run.py testdata/invoices 2026-12-08 --model --export EXTF_Buchungsstapel.csv
 ```
+
 
 ```
 12 documents in testdata/invoices
 
   FAIL  INV-001   FEHLER                reverse_charge_missing, withholding_tax_due
-  ok    INV-002   GEPRUEFT              -
+  hint  INV-002   GEPRUEFT_MIT_HINWEIS  skonto_deadline
   ?     INV-003   PRUEFUNG_NOETIG       document_unreadable
   ok    INV-004   GEPRUEFT              -
   ok    INV-005   GEPRUEFT              -
@@ -33,16 +34,19 @@ python run.py testdata/invoices 2026-12-08 --model
   ok    INV-011   GEPRUEFT              -
   ok    INV-012   GEPRUEFT              -
 
-    6  GEPRUEFT
+    5  GEPRUEFT
+    1  GEPRUEFT_MIT_HINWEIS
     5  FEHLER
     1  PRUEFUNG_NOETIG
 
   6 of 12 need a person.
+  7 bookings written to EXTF_Buchungsstapel.csv; 6 held back.
 ```
 
 
-`--model` lets the local model read free-text payment terms. Without it
-everything else still runs; only the Skonto is missed.
+`--model` lets the local model read free-text payment terms; without it
+everything else still runs and only the Skonto is missed. `--export` writes
+the DATEV batch.
 
 For one document, with its fields, lines and findings:
 
@@ -129,7 +133,40 @@ arithmetic, and decides whether the deadline is worth meeting. A nonsense
 answer, a broken answer or an Ollama that is not running all produce the same
 result: no Skonto found. **The model never touches money.**
 
+## The export
+
+An approval that never reaches the accounting system has changed nothing. The
+accountant still types the invoice into DATEV by hand, and the tool has added
+a screen instead of removing work.
+
+So `datev.py` writes an EXTF Buchungsstapel: semicolons, Windows-1252,
+amounts positive with a decimal comma, the direction in a separate Soll/Haben
+flag, and the Belegdatum as TTMM because the year comes from the
+Wirtschaftsjahr in the header.
+
+Three things in it are worth knowing:
+
+**One invoice can be more than one booking.** A line carries a single tax
+rate. `INV-004` bills 7% on hotel rooms and 19% on parking, so it becomes two
+bookings — 380,92 to account 3300 and 119,00 to 3400. Treating it as one
+would put the wrong figures in the VAT return.
+
+**The §13b decision becomes a field.** A Bauleistung books to account 3120
+with tax key 94, which is what makes DATEV record the VAT owed and the VAT
+reclaimed on both sides automatically. The check that decides it is in
+`rules.py`; the account it maps to is in `testdata/master/datev.json`.
+
+**Only approved invoices are exported.** A `FEHLER` or an unreadable document
+is held back, and a batch with nothing in it raises an error rather than
+writing an empty file — an empty Buchungsstapel imports cleanly and looks
+like a run that worked.
+
 ## Known limits
+
+**The chart of accounts is a guess.** `datev.json` uses SKR03 accounts that
+are reasonable defaults, but a real deployment needs the client's own
+accounts and their Steuerberater to confirm the tax keys. That is why they
+live in configuration and not in the code.
 
 **Skonto is assumed to be on the gross amount.** That is the normal German
 convention, but a clause saying "Skonto auf den Nettobetrag" exists and would
@@ -188,11 +225,11 @@ Built:
 - `reading.py` — XRechnung and ZUGFeRD XML, digital PDFs, OCR for scans and photos
 - `model.py` — the only place a model is used, with every answer range-checked
 - `pipeline.py` — reads a document, looks up what the firm already knows, and judges it
+- `datev.py` — writes the approved bookings as a DATEV Buchungsstapel
 - `run.py` — the command-line runner
 - `testdata/` — twelve invoices with known faults, and the generator that builds them
 
 Not built yet:
 
-- the DATEV export, so approved invoices reach the accounting system
-- the review screen
+- the review screen, so a person can correct a field before it is exported
 - deployment behind nginx
