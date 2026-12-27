@@ -34,6 +34,28 @@ def load_master(folder=MASTER):
     return suppliers, orders, notes
 
 
+def load_raw_suppliers(folder=MASTER):
+    """Supplier master data as it sits on disk, for the DATEV export.
+
+    The rules only need a few fields, so load_master narrows it down. The
+    export needs the accounting fields too, so it reads the file as it is.
+    """
+    return json.loads((folder / "suppliers.json").read_text())
+
+
+def load_datev_config(folder=MASTER):
+    return json.loads((folder / "datev.json").read_text())
+
+
+def skonto_amount(invoice, findings):
+    """The discount in euros, if one was found. Goes in the DATEV Skonto column."""
+    if not any(f.code == "skonto_deadline" for f in findings):
+        return None
+    return (invoice.stated_gross * invoice.skonto_percent / Decimal("100")).quantize(
+        Decimal("0.01")
+    )
+
+
 def order_quantities(order):
     return {d: Decimal(str(q)) for d, q, u, p in order["lines"]}
 
@@ -84,7 +106,11 @@ def process(path, suppliers, orders, notes, today, seen=None,
 
 
 def process_folder(folder, today, master=MASTER, read_terms=None):
-    """Process every document in order, carrying duplicate history forward."""
+    """Process every document in order, carrying duplicate history forward.
+
+    Returns (id, status, findings, invoice). The invoice is None when the
+    document could not be read.
+    """
     suppliers, orders, notes = load_master(master)
     index = json.loads((Path(folder).parent / "index.json").read_text())
 
@@ -94,7 +120,7 @@ def process_folder(folder, today, master=MASTER, read_terms=None):
             Path(folder) / row["file"], suppliers, orders, notes, today, seen,
             read_terms=read_terms,
         )
-        results.append((row["id"], status, findings))
+        results.append((row["id"], status, findings, invoice))
 
         # Only a sound invoice goes into the history. Recording a rejected one
         # would make the correction that follows it look like a duplicate.

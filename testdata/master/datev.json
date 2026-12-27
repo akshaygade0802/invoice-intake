@@ -1,0 +1,12 @@
+{
+  "berater": 1234567,
+  "mandant": 54321,
+  "wirtschaftsjahr_beginn": 20260101,
+  "sachkontenlaenge": 4,
+  "bezeichnung": "Eingangsrechnungen Bau",
+  "accounts": {
+    "bauleistung": {"konto": "3120", "bu": "94"},
+    "19": {"konto": "3400", "bu": ""},
+    "7":  {"konto": "3300", "bu": ""}
+  }
+}

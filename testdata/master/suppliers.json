@@ -8,7 +8,8 @@
     "po_required": true,
     "allowed_vat_rates": [
       "0"
-    ]
+    ],
+    "kreditor": "70010"
   },
   "BauStoff Nord GmbH": {
     "address": "Hafenweg 3, 20457 Hamburg",
@@ -19,7 +20,8 @@
     "po_required": true,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70002"
   },
   "Hartmann Transport e.K.": {
     "address": "Am Westhafen 9, 60327 Frankfurt am Main",
@@ -30,7 +32,8 @@
     "po_required": false,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70006"
   },
   "Hotel Adler Mainz": {
     "address": "Rheinstraße 8, 55116 Mainz",
@@ -42,7 +45,8 @@
     "allowed_vat_rates": [
       "7",
       "19"
-    ]
+    ],
+    "kreditor": "70007"
   },
   "Aral Tankkarte": {
     "address": "Wittener Straße 45, 44789 Bochum",
@@ -53,7 +57,8 @@
     "po_required": false,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70001"
   },
   "Elektro Vogt GmbH": {
     "address": "Ludwigstraße 61, 63067 Offenbach",
@@ -64,7 +69,8 @@
     "po_required": true,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70004"
   },
   "Kran Weber GmbH": {
     "address": "Hanauer Landstraße 180, 60314 Frankfurt am Main",
@@ -75,7 +81,8 @@
     "po_required": true,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70008"
   },
   "Trockenbau Keller GmbH": {
     "address": "Odenwaldring 5, 64295 Darmstadt",
@@ -86,7 +93,8 @@
     "po_required": true,
     "allowed_vat_rates": [
       "0"
-    ]
+    ],
+    "kreditor": "70011"
   },
   "Malerbetrieb Ritter": {
     "address": "Kaiserstraße 77, 55116 Mainz",
@@ -97,7 +105,8 @@
     "po_required": true,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70009"
   },
   "Container Sauer GmbH": {
     "address": "Gewerbepark 3, 65451 Kelsterbach",
@@ -108,7 +117,8 @@
     "po_required": false,
     "allowed_vat_rates": [
       "19"
-    ]
+    ],
+    "kreditor": "70003"
   },
   "Gerüstbau Pfeiffer GmbH": {
     "address": "Mainzer Landstraße 301, 60326 Frankfurt am Main",
@@ -119,6 +129,7 @@
     "po_required": true,
     "allowed_vat_rates": [
       "0"
-    ]
+    ],
+    "kreditor": "70005"
   }
 }

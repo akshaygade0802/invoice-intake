@@ -5,3 +5,4 @@ venv/
 .env
 *.db
 .DS_Store
+EXTF_Buchungsstapel.csv

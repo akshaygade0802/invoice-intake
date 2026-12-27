@@ -175,6 +175,11 @@ MIXED_RATES = {"Hotel Adler Mainz": ["7", "19"]}
 for _name, _info in SUPPLIERS.items():
     _info["allowed_vat_rates"] = ["0"] if _info["bauleistung"] else MIXED_RATES.get(_name, ["19"])
 
+# Every supplier needs a Kreditorenkonto for the DATEV export. In a real
+# system these come from the client's chart of accounts.
+for _i, (_name, _info) in enumerate(sorted(SUPPLIERS.items()), start=1):
+    _info["kreditor"] = str(70000 + _i)
+
 # What we ordered. quantity, unit, agreed unit price.
 PURCHASE_ORDERS = {
     "PO-2026-0088": {"supplier": "Schulz Gerüstbau GmbH", "lines": [
