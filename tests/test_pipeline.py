@@ -1,6 +1,7 @@
-import json
 from datetime import date
 from decimal import Decimal
+import json
+from model import Skonto
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,7 @@ def test_the_skonto_is_missed_without_a_model(results):
 def test_the_model_closes_the_skonto_gap():
     # A fake standing in for ministral-3. The point is the wiring, not the
     # model: once the terms are read, INV-002 becomes a hint, not a pass.
-    fake = lambda terms: (10, Decimal("2"))
+    fake = lambda terms: Skonto(10, Decimal("2"), "model")
     results = {
         row[0]: row
         for row in process_folder(INVOICES, date(2026, 12, 8), read_terms=fake)

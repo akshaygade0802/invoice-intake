@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 
 import datev
-from model import read_skonto
+from model import ModelUnavailable, load_cache, read_skonto, save_cache
 from pipeline import (
     load_datev_config,
     load_master,
@@ -51,6 +51,13 @@ def run_folder(folder: Path, today: date, read_terms=None, export_to=None) -> in
 
     needs_a_person = counts.get("FEHLER", 0) + counts.get("PRUEFUNG_NOETIG", 0)
     print(f"\n  {needs_a_person} of {len(results)} need a person.")
+
+    cached = sum(
+        1 for _i, _s, _f, inv in results
+        if inv is not None and inv.skonto_source == "cache"
+    )
+    if cached:
+        print(f"  {cached} Skonto reading(s) came from the cache, not a live model.")
 
     if export_to:
         raw = load_raw_suppliers()
@@ -92,6 +99,9 @@ def run_one(path: Path, today: date, read_terms=None) -> int:
     print(f"  gross    {invoice.stated_gross:>12}")
     print(f"  13b      {'yes' if invoice.reverse_charge_note else 'no'}")
 
+    if invoice.skonto_source:
+        print(f"  Skonto read from: {invoice.skonto_source}")
+
     print("\n  lines")
     for line in invoice.lines:
         print(f"    {line.description:<28} {line.quantity:>8} {line.unit:<6}"
@@ -111,6 +121,11 @@ def run_one(path: Path, today: date, read_terms=None) -> int:
     return 1 if status in ("FEHLER", "PRUEFUNG_NOETIG") else 0
 
 
+def _no_model(prompt):
+    """Stand-in for Ollama when it is not available. Cache hits still work."""
+    raise ModelUnavailable("no model on this machine")
+
+
 def main() -> int:
     argv = sys.argv[1:]
 
@@ -121,7 +136,19 @@ def main() -> int:
         argv = argv[:at] + argv[at + 2:]
 
     args = [a for a in argv if a != "--model"]
-    read_terms = read_skonto if "--model" in argv else None
+
+    # The cache lets a machine without Ollama show a Skonto it has seen
+    # before. Every answer in it is labelled, and nothing in it is trusted
+    # more than a fresh one: the same range checks apply.
+    cache = load_cache()
+    live_model = "--model" in argv
+
+    if live_model:
+        read_terms = lambda terms: read_skonto(terms, cache=cache)
+    elif cache:
+        read_terms = lambda terms: read_skonto(terms, ask=_no_model, cache=cache)
+    else:
+        read_terms = None
 
     if not args:
         print(__doc__)
@@ -135,7 +162,10 @@ def main() -> int:
         return 2
 
     if target.is_dir():
-        return run_folder(target, today, read_terms, export_to)
+        code = run_folder(target, today, read_terms, export_to)
+        if live_model:
+            save_cache(cache)
+        return code
 
     if export_to:
         print("--export works on a folder, not a single document.")

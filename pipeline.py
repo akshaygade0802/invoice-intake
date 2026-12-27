@@ -84,8 +84,13 @@ def process(path, suppliers, orders, notes, today, seen=None,
     # The one place a model is used: payment terms are free text, so nothing
     # else can read them. Python still does every calculation that follows.
     if read_terms is not None and invoice.payment_terms:
-        days, percent = read_terms(invoice.payment_terms)
-        invoice = replace(invoice, skonto_days=days, skonto_percent=percent)
+        reading = read_terms(invoice.payment_terms)
+        invoice = replace(
+            invoice,
+            skonto_days=reading.days,
+            skonto_percent=reading.percent,
+            skonto_source=reading.source,
+        )
 
     order = orders.get(invoice.purchase_order) if invoice.purchase_order else None
     ordered = order_quantities(order) if order else {}

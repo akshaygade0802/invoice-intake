@@ -65,6 +65,7 @@ class Invoice:
     payment_terms: str = ""
     skonto_days: int = 0
     skonto_percent: Decimal = Decimal("0")
+    skonto_source: str = ""      # model, cache, or empty
 
 
 def check_totals(lines, stated_net, stated_vat, stated_gross) -> list[Finding]:
