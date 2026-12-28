@@ -7,3 +7,4 @@ venv/
 .DS_Store
 EXTF_Buchungsstapel.csv
 state/
+node_modules/
