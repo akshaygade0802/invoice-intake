@@ -116,7 +116,7 @@ def test_approve_then_export(client):
     response = client.get("/api/export")
     assert response.status_code == 200
     text = response.data.decode("cp1252")
-    assert text.startswith("EXTF;")
+    assert text.startswith('"EXTF";')
     assert "3120" in text          # the §13b account
     assert "GP-2026-0620" in text  # Pfeiffer's invoice number
 

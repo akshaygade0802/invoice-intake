@@ -9,6 +9,12 @@ one line of column names, then one line per booking. Semicolons, Windows-1252,
 amounts positive with a decimal comma, and the direction carried by a separate
 Soll/Haben flag rather than a minus sign.
 
+DATEV's own rule for the format is that text fields are wrapped in double
+quotes and numeric fields are not, so the two kinds are kept apart here
+deliberately: a plain str is text and is quoted, a Raw is written as it
+stands, and None is an empty numeric field. A quote inside a text field is
+doubled, which is what DATEV expects.
+
 One invoice can produce more than one booking. A line carries a single tax
 rate, so an invoice with 7% and 19% on it becomes two bookings.
 
@@ -16,7 +22,6 @@ Only GEPRUEFT and GEPRUEFT_MIT_HINWEIS are exported. An invoice with a FEHLER,
 or one nobody could read, has no business in the books.
 """
 
-import csv
 import io
 from collections import defaultdict
 from datetime import date
@@ -24,6 +29,8 @@ from decimal import Decimal
 
 FORMAT_VERSION = 700          # 700 = current Buchungsstapel header
 DATA_CATEGORY = 21            # 21 = Buchungsstapel
+FORMAT_VERSION_DETAIL = 13    # field 5: version of the Buchungsstapel layout
+HEADER_FIELDS = 31
 FIELDS_PER_LINE = 125
 ENCODING = "cp1252"
 
@@ -37,36 +44,70 @@ COLUMNS = [
 ]
 
 
-def german_amount(value: Decimal) -> str:
+class Raw(str):
+    """A value already in its final form: written without surrounding quotes.
+
+    Amounts and dates are built as text here ('6510,00', '1012') but DATEV
+    counts them as numbers, so they must not be quoted.
+    """
+
+
+def render(value) -> str:
+    """One field, quoted or not according to DATEV's rule."""
+    if value is None:
+        return ""
+    if isinstance(value, Raw):
+        return str(value)
+    if isinstance(value, str):
+        return '"' + value.replace('"', '""') + '"'
+    return str(value)
+
+
+def render_line(fields) -> str:
+    return ";".join(render(f) for f in fields)
+
+
+def german_amount(value: Decimal) -> Raw:
     """1234.56 -> '1234,56'. Positive, decimal comma, no thousands separator."""
-    return f"{abs(value):.2f}".replace(".", ",")
+    return Raw(f"{abs(value):.2f}".replace(".", ","))
 
 
-def beleg_date(value: date) -> str:
+def beleg_date(value: date) -> Raw:
     """DATEV wants TTMM. The year comes from the Wirtschaftsjahr in the header."""
-    return f"{value.day:02d}{value.month:02d}"
+    return Raw(f"{value.day:02d}{value.month:02d}")
 
 
 def header_line(config, first: date, last: date, created: str) -> list:
-    """The 31-field line that tells DATEV whose books these are."""
-    line = [""] * 31
-    line[0] = "EXTF"
-    line[1] = FORMAT_VERSION
-    line[2] = DATA_CATEGORY
-    line[3] = "Buchungsstapel"
-    line[4] = 13
-    line[5] = created
-    line[10] = config["berater"]
-    line[11] = config["mandant"]
-    line[12] = config["wirtschaftsjahr_beginn"]
-    line[13] = config["sachkontenlaenge"]
-    line[14] = first.strftime("%Y%m%d")
-    line[15] = last.strftime("%Y%m%d")
-    line[16] = config.get("bezeichnung", "Eingangsrechnungen")
-    line[19] = 1                  # 1 = Finanzbuchführung
-    line[21] = 0                  # Festschreibung off: the accountant reviews
-                                  # the batch before locking it
-    line[22] = "EUR"
+    """The 31-field line that tells DATEV whose books these are.
+
+    The positions below are field numbers minus one. They are easy to get
+    wrong by one, and a header that is out by one puts the currency in a
+    reserved field and the batch is refused, so test_datev.py pins them.
+    """
+    line = [None] * HEADER_FIELDS
+    line[0] = "EXTF"                              # 1  Kennzeichen
+    line[1] = FORMAT_VERSION                      # 2  Versionsnummer
+    line[2] = DATA_CATEGORY                       # 3  Formatkategorie
+    line[3] = "Buchungsstapel"                    # 4  Formatname
+    line[4] = FORMAT_VERSION_DETAIL               # 5  Formatversion
+    line[5] = Raw(created)                        # 6  erzeugt am
+    line[7] = "RE"                                # 8  Herkunft (Rechnungswesen)
+    line[8] = ""                                  # 9  exportiert von
+    line[9] = ""                                  # 10 importiert von
+    line[10] = config["berater"]                  # 11 Beraternummer
+    line[11] = config["mandant"]                  # 12 Mandantennummer
+    line[12] = config["wirtschaftsjahr_beginn"]   # 13 Wirtschaftsjahresbeginn
+    line[13] = config["sachkontenlaenge"]         # 14 Sachkontenlänge
+    line[14] = Raw(first.strftime("%Y%m%d"))      # 15 Datum von
+    line[15] = Raw(last.strftime("%Y%m%d"))       # 16 Datum bis
+    line[16] = config.get("bezeichnung", "Eingangsrechnungen")   # 17 Bezeichnung
+    line[17] = ""                                 # 18 Diktatkürzel
+    line[18] = 1                                  # 19 Buchungstyp: 1 = Fibu
+    line[19] = 0                                  # 20 Rechnungslegungszweck
+    line[20] = 0                                  # 21 Festschreibung off: the
+                                                  #    accountant reviews the
+                                                  #    batch before locking it
+    line[21] = "EUR"                              # 22 Währungskennzeichen
     return line
 
 
@@ -112,22 +153,22 @@ def booking_lines(invoice, supplier, config, skonto_amount=None) -> list:
     for rate, net, gross in groups:
         account = account_for(rate, supplier, config)
 
-        line = [""] * FIELDS_PER_LINE
-        line[0] = german_amount(gross)
-        line[1] = "S"                        # expense in Soll, creditor in Haben
-        line[2] = "EUR"
-        line[6] = account["konto"]
-        line[7] = supplier["kreditor"]
-        line[8] = account.get("bu", "")
-        line[9] = beleg_date(invoice.invoice_date)
-        line[10] = invoice.invoice_number[:36]
+        line = [None] * FIELDS_PER_LINE
+        line[0] = german_amount(gross)             # 1  Umsatz
+        line[1] = "S"                              # 2  expense Soll, creditor Haben
+        line[2] = "EUR"                            # 3  WKZ Umsatz
+        line[6] = Raw(str(account["konto"]))       # 7  Konto
+        line[7] = Raw(str(supplier["kreditor"]))   # 8  Gegenkonto
+        line[8] = str(account.get("bu", ""))       # 9  BU-Schlüssel (text)
+        line[9] = beleg_date(invoice.invoice_date)  # 10 Belegdatum TTMM
+        line[10] = invoice.invoice_number[:36]     # 11 Belegfeld 1
 
         # The Skonto belongs on one line only, or DATEV would deduct it twice.
         if skonto_amount and rate == groups[0][0]:
-            line[12] = german_amount(skonto_amount)
+            line[12] = german_amount(skonto_amount)   # 13 Skonto
 
         text = f"{invoice.supplier_name} {invoice.purchase_order or ''}".strip()
-        line[13] = text[:60]
+        line[13] = text[:60]                       # 14 Buchungstext
 
         lines.append(line)
 
@@ -143,15 +184,18 @@ def build(rows, config, created="20261227120000000") -> str:
 
     dates = [r[0].invoice_date for r in exportable]
 
-    out = io.StringIO()
-    writer = csv.writer(out, delimiter=";", quoting=csv.QUOTE_MINIMAL,
-                        lineterminator="\r\n")
-    writer.writerow(header_line(config, min(dates), max(dates), created))
-    writer.writerow(COLUMNS + [""] * (FIELDS_PER_LINE - len(COLUMNS)))
+    out = io.StringIO(newline="")
+    out.write(render_line(header_line(config, min(dates), max(dates), created)))
+    out.write("\r\n")
+
+    columns = COLUMNS + [None] * (FIELDS_PER_LINE - len(COLUMNS))
+    out.write(render_line(columns))
+    out.write("\r\n")
 
     for invoice, supplier, status, skonto in exportable:
         for line in booking_lines(invoice, supplier, config, skonto):
-            writer.writerow(line)
+            out.write(render_line(line))
+            out.write("\r\n")
 
     return out.getvalue()
 
