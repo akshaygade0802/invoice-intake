@@ -1,0 +1,7 @@
+# Everything in requirements.txt, plus what the tests and the test-data
+# generator need. reportlab and pikepdf build the sample invoices; they are
+# not needed to run the service.
+-r requirements.txt
+pytest>=8.0,<9
+reportlab>=4.0,<5
+pikepdf>=8.0,<10
