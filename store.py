@@ -8,6 +8,7 @@ Every query is parameterised. Building SQL by pasting strings together is how
 a supplier called O'Brien & Co breaks your database, never mind an attacker.
 """
 
+import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -85,6 +86,24 @@ def corrections_by_field(connection) -> list:
         " GROUP BY field ORDER BY n DESC, field"
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def latest_corrections(connection) -> dict:
+    """What each field was last corrected to: {invoice_id: {field: value}}.
+
+    Latest, not every: a field corrected twice ends up at the second value.
+    The whole history stays in the table either way, so nothing is lost.
+    """
+    rows = connection.execute(
+        "SELECT invoice_id, field, corrected FROM corrections c WHERE c.id ="
+        " (SELECT MAX(d.id) FROM corrections d"
+        "  WHERE d.invoice_id = c.invoice_id AND d.field = c.field)"
+    ).fetchall()
+
+    out = {}
+    for row in rows:
+        out.setdefault(row["invoice_id"], {})[row["field"]] = row["corrected"]
+    return out
 
 
 def record_approval(connection, invoice_id, status, who=None) -> int:

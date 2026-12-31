@@ -1,7 +1,7 @@
 """The HTTP service behind the review screen.
 
 Reading twelve documents takes a few seconds, most of it OCR, so the queue is
-built once at startup and held in memory. A correction re-runs the checks for
+built once at startup and held in memory. Corrections re-run the checks for
 that one invoice rather than the whole folder.
 
 Correcting a field re-runs every check. A corrected net total changes whether
@@ -67,9 +67,9 @@ def build_state():
 
     seen, results = {}, {}
     for row in index:
+        path = INVOICES / row["file"]
         status, findings, invoice = process(
-            INVOICES / row["file"], suppliers, orders, notes, TODAY, seen,
-            read_terms=read_terms,
+            path, suppliers, orders, notes, TODAY, seen, read_terms=read_terms
         )
         results[row["id"]] = {
             "status": status, "findings": findings,
@@ -82,6 +82,50 @@ def build_state():
         results=results, suppliers=suppliers, orders=orders,
         notes=notes, raw_suppliers=load_raw_suppliers(),
     )
+    apply_corrections()
+
+
+def apply_corrections():
+    """Lay the reviewers' corrections back over what was extracted.
+
+    Every restart re-reads the twelve documents, which gives back the
+    extracted values. Without this step a restart would quietly undo every
+    correction while still showing it in the history, which is the worst of
+    both: the screen would disagree with its own audit trail.
+
+    The documents are the raw material, the corrections table is what people
+    decided, and what the screen shows is the two laid on top of each other.
+    Neither copy is overwritten, so 'what did it read' and 'what did we agree
+    it was' are both still answerable.
+    """
+    connection = store.connect()
+    try:
+        saved = store.latest_corrections(connection)
+    finally:
+        connection.close()
+
+    for invoice_id, changes in saved.items():
+        row = STATE["results"].get(invoice_id)
+        if row is None or row["invoice"] is None:
+            continue
+
+        fields = {}
+        for field, raw in changes.items():
+            convert = CORRECTABLE.get(field)
+            if convert is None:          # a field that is no longer correctable
+                continue
+            try:
+                fields[field] = convert(raw)
+            except (ValueError, InvalidOperation):
+                continue                 # a value the current code can't parse
+        if fields:
+            row["invoice"] = replace(row["invoice"], **fields)
+
+    # Corrections move amounts about, and one invoice's amount is what another
+    # is compared against for duplicates, so every invoice is judged again.
+    for invoice_id, row in STATE["results"].items():
+        if row["invoice"] is not None:
+            recheck(invoice_id)
 
 
 def seen_apart_from(invoice_id):
@@ -102,7 +146,6 @@ def recheck(invoice_id):
     invoice = row["invoice"]
 
     order = STATE["orders"].get(invoice.purchase_order) if invoice.purchase_order else None
-
     delivered = {}
     for note in STATE["notes"].values():
         if note.get("purchase_order") != invoice.purchase_order:
@@ -316,4 +359,4 @@ def index():
 build_state()
 
 if __name__ == "__main__":
-    app.run(port=5001, debug=True)
+    app.run(port=5000, debug=True)
